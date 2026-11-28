@@ -1,0 +1,64 @@
+import type { RequestHandler } from 'express'
+import { getAuth } from '@clerk/express'
+import { ApiError } from '../lib/ApiError.js'
+import { User, type Role } from '../models/User.js'
+
+/**
+ * Verifies the Clerk session and attaches the matching local User to req.user.
+ * Must run after clerkMiddleware().
+ */
+export const requireUser: RequestHandler = async (req, _res, next) => {
+  try {
+    const { userId } = getAuth(req)
+
+    if (!userId) {
+      throw ApiError.unauthorized('Sign in required')
+    }
+
+    const user = await User.findOne({ clerkId: userId })
+
+    if (!user) {
+      throw ApiError.unauthorized('Account not provisioned')
+    }
+
+    if (user.status !== 'active') {
+      throw ApiError.forbidden('Account is suspended', 'ACCOUNT_SUSPENDED')
+    }
+
+    req.user = {
+      id: String(user._id),
+      clerkId: user.clerkId,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      status: user.status,
+    }
+
+    next()
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Allows only the given roles. Must run after requireUser.
+ *
+ * Usage:
+ *   router.get('/admin', requireUser, requireRole('admin'), handler)
+ *   router.post('/', requireUser, requireRole('producer', 'admin'), handler)
+ */
+export function requireRole(...roles: Role[]): RequestHandler {
+  return (req, _res, next) => {
+    if (!req.user) {
+      next(ApiError.unauthorized())
+      return
+    }
+
+    if (!roles.includes(req.user.role)) {
+      next(ApiError.forbidden('You do not have permission to perform this action'))
+      return
+    }
+
+    next()
+  }
+}
