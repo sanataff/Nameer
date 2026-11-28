@@ -4,6 +4,23 @@ import { ApiError } from '../lib/ApiError.js'
 import { User, type Role } from '../models/User.js'
 
 /**
+ * Verifies that the request has a valid Clerk session, but does not require a
+ * local User. Use this for onboarding and any endpoint that must work before
+ * the profile exists. Must run after clerkMiddleware().
+ */
+export const requireClerk: RequestHandler = (req, _res, next) => {
+  const { userId } = getAuth(req)
+
+  if (!userId) {
+    next(ApiError.unauthorized('Sign in required'))
+    return
+  }
+
+  req.clerkUserId = userId
+  next()
+}
+
+/**
  * Verifies the Clerk session and attaches the matching local User to req.user.
  * Must run after clerkMiddleware().
  */
