@@ -8,9 +8,9 @@ import {
   Scripts,
   ScrollRestoration,
 } from 'react-router'
-import { DirectionProvider } from './server/src/components/ui/direction'
-import './server/src/i18n'
-import '../src/index.css'
+import { DirectionProvider } from './client/src/components/ui/direction'
+import './client/src/i18n'
+import './client/src/index.css'
 
 export function Layout({ children }: { children: ReactNode }) {
   return (

@@ -1,1 +1,1 @@
-﻿export { default } from '../../server/src/pages/bussiness/shoppingCart/ShoppingCartPage'
+export { default } from '../../client/src/pages/bussiness/shoppingCart/ShoppingCartPage'

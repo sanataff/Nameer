@@ -1,1 +1,1 @@
-﻿export { default } from '../../server/src/pages/bussiness/orderConfirmation/OrderConfirmationPage'
+export { default } from '../../client/src/pages/bussiness/orderConfirmation/OrderConfirmationPage'

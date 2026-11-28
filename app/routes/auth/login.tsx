@@ -1,4 +1,4 @@
-import { LoginPage } from '../../server/src/pages/auth/LoginPage'
+import { LoginPage } from '../../client/src/pages/auth/LoginPage'
 
 export default function LoginRoute() {
   return <LoginPage />
