@@ -2,6 +2,7 @@ import express from 'express'
 import helmet from 'helmet'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
+import { clerkMiddleware } from '@clerk/express'
 import { env } from './config/env.js'
 import { apiRouter } from './routes.js'
 import { requestId } from './middleware/request-id.js'
@@ -18,6 +19,10 @@ app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }))
 app.use(requestId)
 app.use(express.json({ limit: '10kb' }))
 app.use(cookieParser())
+
+// Clerk must run before every route that calls getAuth(req).
+app.use(clerkMiddleware())
+
 app.use('/api', apiRouter)
 app.use(notFound)
 app.use(errorHandler)
