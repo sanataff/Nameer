@@ -56,7 +56,7 @@ export default function Root() {
     <ClerkProvider
       publishableKey={clerkPublishableKey}
       signInUrl="/login"
-      signUpUrl="/register/supplier"
+      signUpUrl="/"
       afterSignOutUrl="/"
       signInFallbackRedirectUrl="/onboarding"
       signUpFallbackRedirectUrl="/onboarding"
