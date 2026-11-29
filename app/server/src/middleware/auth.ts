@@ -35,9 +35,8 @@ export const requireUser: RequestHandler = async (req, _res, next) => {
     const user = await User.findOne({ clerkId: userId })
 
     if (!user) {
-      throw ApiError.unauthorized('Account not provisioned')
+      throw ApiError.unauthorized('Account not provisioned', 'ACCOUNT_NOT_PROVISIONED')
     }
-
     if (user.status !== 'active') {
       throw ApiError.forbidden('Account is suspended', 'ACCOUNT_SUSPENDED')
     }
@@ -49,6 +48,8 @@ export const requireUser: RequestHandler = async (req, _res, next) => {
       name: user.name,
       role: user.role,
       status: user.status,
+      profile: user.profile ?? null,
+      profileCompleted: user.profileCompleted ?? false,
     }
 
     next()
