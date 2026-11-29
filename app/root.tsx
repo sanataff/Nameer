@@ -8,9 +8,18 @@ import {
   Scripts,
   ScrollRestoration,
 } from 'react-router'
-import { DirectionProvider } from './server/src/components/ui/direction'
-import './server/src/i18n'
-import '../src/index.css'
+import { DirectionProvider } from './client/src/components/ui/direction'
+import './client/src/i18n'
+import './client/src/index.css'
+import { ClerkProvider } from '@clerk/react-router'
+
+const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
+if (!clerkPublishableKey) {
+  throw new Error(
+    'Missing VITE_CLERK_PUBLISHABLE_KEY. Add it to the project root .env file.',
+  )
+}
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -33,6 +42,7 @@ export function Layout({ children }: { children: ReactNode }) {
   )
 }
 
+
 export default function Root() {
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage?.split('-')[0] ?? 'ar'
@@ -42,11 +52,19 @@ export default function Root() {
     document.documentElement.lang = language
     document.documentElement.dir = direction
   }, [direction, language])
-
   return (
-    <DirectionProvider direction={direction}>
-      <Outlet />
-    </DirectionProvider>
+    <ClerkProvider
+      publishableKey={clerkPublishableKey}
+      signInUrl="/login"
+      signUpUrl="/"
+      afterSignOutUrl="/"
+      signInFallbackRedirectUrl="/onboarding"
+      signUpFallbackRedirectUrl="/onboarding"
+    >
+      <DirectionProvider direction={direction}>
+        <Outlet />
+      </DirectionProvider>
+    </ClerkProvider>
   )
 }
 

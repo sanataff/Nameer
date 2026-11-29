@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { SignIn } from '@clerk/react-router'
 import { useTranslation } from 'react-i18next'
 import { ShieldCheck } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
-import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -11,20 +10,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { usePageTitle } from '@/hooks/use-page-title'
 
 export function AdminLoginPage() {
   const { t } = useTranslation()
-  const [message, setMessage] = useState('')
 
   usePageTitle(t('adminLogin.title'))
-
-  function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setMessage(t('adminLogin.notConnected'))
-  }
 
   return (
     <AppShell>
@@ -41,37 +32,12 @@ export function AdminLoginPage() {
               </CardHeader>
 
               <CardContent>
-                <form className="admin-login-form" onSubmit={handleLogin}>
-                  <FieldGroup className="admin-login-fields">
-                    <Field>
-                      <FieldLabel htmlFor="admin-login-email">{t('common.email')}</FieldLabel>
-                      <Input
-                        id="admin-login-email"
-                        name="email"
-                        type="email"
-                        dir="ltr"
-                        placeholder={t('common.emailPlaceholder')}
-                        autoComplete="username"
-                        required
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="admin-login-password">{t('common.password')}</FieldLabel>
-                      <Input
-                        id="admin-login-password"
-                        name="password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                      />
-                    </Field>
-                  </FieldGroup>
-
-                  {message && <p className="form-feedback" role="status">{message}</p>}
-                  <Button className="admin-login-submit" type="submit">
-                    {t('adminLogin.submit')}
-                  </Button>
-                </form>
+                <SignIn
+                  routing="hash"
+                  signUpUrl="/"
+                  fallbackRedirectUrl="/onboarding"
+                  signUpFallbackRedirectUrl="/onboarding"
+                />
               </CardContent>
 
               <CardFooter className="admin-login-card-footer">

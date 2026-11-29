@@ -5,6 +5,20 @@
   "language": {
     "switchTo": "English"
   },
+  "auth": {
+    "checkingAccount": "جارٍ التحقق من حسابك في نمير…",
+    "profileLookupFailed": "تعذر التحقق من حسابك. حاول مرة أخرى.",
+    "signUpDescription": "أنشئ حسابك عبر Clerk، ثم اختر نوع حسابك.",
+    "onboardingTitle": "اختر نوع حسابك",
+    "onboardingDescription": "سيتم حفظ هذا الاختيار في ملفك الشخصي على نمير.",
+    "accountType": "نوع الحساب",
+    "producer": "مقدم طعام (مورد)",
+    "cafe": "مقهى",
+    "continue": "متابعة",
+    "creatingProfile": "جارٍ حفظ نوع الحساب…",
+    "completeProfile": "أكمل ملفك الشخصي",
+    "profileCreateFailed": "تعذر إنشاء ملفك الشخصي. حاول مرة أخرى."
+  },
   "common": {
     "email": "البريد الإلكتروني",
     "emailPlaceholder": "name@example.com",
@@ -18,18 +32,15 @@
     "optional": "اختياري",
     "confirmPassword": "تأكيد كلمة المرور",
     "createAccount": "إنشاء الحساب",
-    "backToRoleSelection": "العودة لاختيار نوع الحساب",
     "alreadyHaveAccount": "لديك حساب بالفعل؟",
     "noAccount": "ليس لديك حساب؟"
   },
   "roleSelection": {
-    "title": "أنشئ حسابك",
-    "description": "اختر نوع الحساب المناسب لك",
     "supplier": "أنا مقدم خدمة",
     "cafe": "أنا صاحب مقهى"
   },
   "registration": {
-    "title": "أنشئ حسابك",
+    "title": "أكمل ملفك الشخصي",
     "supplierDescription": "أدخل بيانات نشاطك كمقدم خدمة",
     "cafeDescription": "أدخل بيانات المقهى أو المطعم",
     "supplierLegalDetails": "التراخيص والشهادات والعنوان",
@@ -63,6 +74,7 @@
     "operatingLicenseDocument": "رخصة التشغيل / الرخصة البلدية",
     "cafeDocumentUploadHelp": "مطلوب. الصيغ المقبولة PDF أو JPG أو PNG، بحد أقصى ١ ميجابايت لكل ملف.",
     "cafeDocumentsRequired": "أرفق وثيقتي ترخيص المقهى للمتابعة.",
+    "supplierDocumentsRequired": "أرفق وثيقتي تفويض المورد للمتابعة.",
     "documentTooLarge": "يجب ألا يتجاوز حجم كل وثيقة ترخيص ١ ميجابايت.",
     "documentFormatInvalid": "أرفق كل وثيقة بصيغة PDF أو JPG أو PNG.",
     "documentReadError": "تعذرت قراءة وثائق الترخيص. يرجى اختيار الملفات مرة أخرى.",

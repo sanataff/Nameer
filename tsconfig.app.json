@@ -6,11 +6,10 @@
     "module": "esnext",
     "types": ["vite/client"],
     "paths": {
-      "@/*": ["app/server/src/*"]
-    }, 
+      "@/*": ["./app/client/src/*"]
+    },
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
-    
 
     /* Bundler mode */
     "moduleResolution": "bundler",
@@ -27,5 +26,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["app/server/src", "app", ".react-router/types"]
+  "include": ["app", ".react-router/types"],
+  "exclude": ["app/server"]
 }
