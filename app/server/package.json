@@ -12,7 +12,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "seed:admin": "tsx src/scripts/seed-admin.ts",
-    "seed:catalog": "tsx src/scripts/seed-catalog.ts"
+    "seed:catalog": "tsx src/scripts/seed-catalog.ts",
+    "test:orders": "tsx --test src/modules/orders/order-status.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

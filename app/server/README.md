@@ -40,3 +40,24 @@ Example:
 curl 'http://localhost:4000/api/v1/products?q=sourdough&category=bakery&city=Riyadh&sort=price_asc&page=1&limit=12'
 curl 'http://localhost:4000/api/v1/producers?page=1&limit=12'
 ```
+
+## Order model and status lifecycle
+
+The order model snapshots each product name and unit price, stores the café and
+producer IDs, delivery time, localized note, and calculated total. Order status
+starts as `placed`. Allowed transitions are:
+
+```text
+placed -> accepted | rejected | cancelled
+accepted -> preparing -> ready -> completed
+```
+
+Rejected, cancelled, and completed orders are terminal. Cancellation is allowed
+only while placed. `transitionOrderStatus` applies a transition atomically and
+returns a conflict if the requested transition is invalid or the order changed
+concurrently.
+
+This adds the model and service only; order HTTP routes and authentication are
+not implemented yet.
+
+Run the state-machine tests with `npm run test:orders`.
