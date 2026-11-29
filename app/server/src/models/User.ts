@@ -14,6 +14,10 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     role: { type: String, enum: [...ROLES], required: true },
     status: { type: String, enum: [...ACCOUNT_STATUSES], default: 'active' },
+    // Role-specific business/license details collected after onboarding.
+    // The API validates this with Zod before saving, so Mixed is safe here.
+    profile: { type: Schema.Types.Mixed, default: null },
+    profileCompleted: { type: Boolean, default: false },
     lastLoginAt: { type: Date, default: null },
   },
   { timestamps: true },
