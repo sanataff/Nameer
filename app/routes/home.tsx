@@ -1,5 +1,5 @@
-import { RoleSelectionPage } from '../server/src/pages/auth/RoleSelectionPage'
+import { SignUpPage } from '../client/src/pages/auth/SignUpPage'
 
 export default function HomeRoute() {
-  return <RoleSelectionPage />
+  return <SignUpPage />
 }

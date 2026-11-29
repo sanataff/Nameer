@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@clerk/react-router": "^3.7.11",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/noto-sans-arabic": "^5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",

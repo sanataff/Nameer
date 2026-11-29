@@ -26,5 +26,9 @@ src/.env
 *.sln
 *.sw?
 
+# Environment files (never commit secrets)
+.env
+app/server/.env
+
 # Local AI evidence submitted separately to Blackboard
 ai-evidence/

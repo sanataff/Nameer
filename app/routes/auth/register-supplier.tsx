@@ -1,4 +1,4 @@
-import { RegistrationPage } from '../../server/src/pages/auth/RegistrationPage'
+import { RegistrationPage } from '../../client/src/pages/auth/RegistrationPage'
 
 export default function SupplierRegistrationRoute() {
   return <RegistrationPage role="supplier" />

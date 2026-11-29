@@ -2,6 +2,20 @@
   "language": {
     "switchTo": "العربية"
   },
+  "auth": {
+    "checkingAccount": "Checking your Nameer account…",
+    "profileLookupFailed": "We could not verify your account. Please try again.",
+    "signUpDescription": "Create your account with Clerk. You will choose your account type next.",
+    "onboardingTitle": "Choose your account type",
+    "onboardingDescription": "This choice is saved to your Nameer profile.",
+    "accountType": "Account type",
+    "producer": "Producer (supplier)",
+    "cafe": "Café",
+    "continue": "Continue",
+    "creatingProfile": "Saving your account type…",
+    "completeProfile": "Complete profile",
+    "profileCreateFailed": "Could not create your profile. Please try again."
+  },
     "orderspage":{
     "layla" : "layla cafe"
   },
@@ -18,18 +32,15 @@
     "optional": "optional",
     "confirmPassword": "Confirm password",
     "createAccount": "Create account",
-    "backToRoleSelection": "Back to account type",
     "alreadyHaveAccount": "Already have an account?",
     "noAccount": "Don't have an account?"
   },
   "roleSelection": {
-    "title": "Create your account",
-    "description": "Choose the account type that suits you",
     "supplier": "I'm a supplier",
     "cafe": "I own a café"
   },
   "registration": {
-    "title": "Create your account",
+    "title": "Complete your profile",
     "supplierDescription": "Enter your supplier business details",
     "cafeDescription": "Enter your café or restaurant details",
     "supplierLegalDetails": "Licenses, certificates, and address",
@@ -63,6 +74,7 @@
     "operatingLicenseDocument": "Operating / municipal license",
     "cafeDocumentUploadHelp": "Required. PDF, JPG, or PNG; maximum 1 MB per file.",
     "cafeDocumentsRequired": "Upload both café license documents to continue.",
+    "supplierDocumentsRequired": "Upload both supplier authorization documents to continue.",
     "documentTooLarge": "Each license document must be 1 MB or smaller.",
     "documentFormatInvalid": "Upload each license as a PDF, JPG, or PNG file.",
     "documentReadError": "License documents could not be read. Please choose the files again.",
