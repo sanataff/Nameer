@@ -16,10 +16,6 @@ const envSchema = z.object({
   CLERK_WEBHOOK_SECRET: z.string().min(1).optional(),
 
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
-
-  // Legacy custom-auth setting, still read by lib/password.ts.
-  // Remove this and lib/password.ts when the Clerk migration is complete.
-  BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(14).default(12),
 })
 
 const parsed = envSchema.safeParse(process.env)
