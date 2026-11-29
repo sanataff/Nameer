@@ -106,9 +106,18 @@
 | C49 | 1 | Copilot SDK in VS Code (model unknown) | Fix TypeScript app and solution config alias resolution and remove deprecated `baseUrl` | `tsconfig.app.json`, `tsconfig.json`, `AI_USAGE.md` |
 | C50 | 1 | Copilot SDK in VS Code (model unknown) | Add implementation TODOs with hints for Clerk frontend provider, auth, onboarding, API token handling, route protection, and CORS integration | `app/root.tsx`, `app/routes.ts`, `app/client/src/pages/auth/LoginPage.tsx`, `app/client/src/pages/auth/RegistrationPage.tsx`, `app/client/src/api/users.ts`, `app/server/src/app.ts`, `AI_USAGE.md` |
 | C51 | Sana Ammar Taffour | OpenCode (DeepSeek V4.1 Flash Free) | Repair frontend path aliases/imports and add Clerk frontend integration TODO scaffolds | `.gitignore`, `.env.example`, `app/root.tsx`, `app/routes.ts`, `app/routes/onboarding.tsx`, `app/routes/**/*.tsx` (path repair), `app/client/CLERK_INTEGRATION_TODOS.md`, `app/client/src/lib/api.ts`, `app/client/src/components/auth/ProtectedRoute.tsx`, `app/client/src/pages/auth/OnboardingPage.tsx`, `app/client/src/pages/auth/LoginPage.tsx`, `app/client/src/pages/auth/RegistrationPage.tsx`, `app/client/src/pages/auth/AdminLoginPage.tsx`, `vite.config.ts`, `tsconfig.app.json`, `tsconfig.json`, `ai_report.md`, `AI_USAGE.md` |
+| C52 | Sana Ammar Taffour | OpenCode (DeepSeek V4.1 Flash Free) | Add implementation hints for the Clerk login and registration TODOs, including route/splat and onboarding flow notes | `app/client/src/pages/auth/LoginPage.tsx`, `app/client/src/pages/auth/RegistrationPage.tsx`, `AI_USAGE.md` |
 
 No AI used: Not reported
 
 ### User-reported manual work (not AI-assisted)
 
 | C46 | Jood Alharthi | manually adjusting the marketplace page under `src/pages/bussiness/HomePageCafes`: adding image assets in folders and replacing emojis in the code with externally linked visual assets.
+
+## Phase 5
+
+| ID  | Member | Tool (model) | Purpose | Files affected |
+|-----|--------|--------------|---------|----------------|
+| C53 | Sana Ammar Taffour | Copilot SDK in VS Code (model unknown) | Document the frontend auth-routing helper, API contract, Clerk/MongoDB authentication flow, and current development proxy port mismatch | `AUTH_API_AND_AUTHENTICATION_GUIDE.md`, `AI_USAGE.md` |
+| C54 | Sana Ammar Taffour | Copilot SDK in VS Code (model unknown) | Change new-user signup to create a Clerk account first, select a role second, and complete the role-specific profile while preserving returning-user routing; update related documentation and auth type narrowing | `app/client/src/pages/auth/RoleSelectionPage.tsx` (removed), `app/client/src/pages/auth/SignUpPage.tsx`, `app/client/src/pages/auth/OnboardingPage.tsx`, `app/client/src/pages/auth/RegistrationPage.tsx`, `app/client/src/components/auth/ProtectedRoute.tsx`, `app/client/src/locales/en/translation.json`, `app/client/src/locales/ar/translation.json`, `app/routes/home.tsx`, `app/root.tsx`, `AUTHENTICATION_IMPLEMENTATION.md`, `AUTH_API_AND_AUTHENTICATION_GUIDE.md`, `AI_USAGE.md` |
+| C55 | Sana Ammar Taffour | Copilot SDK in VS Code (model unknown) | Restore the previous supplier/café role-card UI on post-signup onboarding while keeping Clerk account creation first | `app/client/src/pages/auth/OnboardingPage.tsx`, `app/client/src/App.css`, `app/client/src/locales/en/translation.json`, `app/client/src/locales/ar/translation.json`, `AI_USAGE.md` |
