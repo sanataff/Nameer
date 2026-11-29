@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { healthRouter } from './modules/health/health.routes.js'
-// TODO: import the health router from './modules/health/health.routes.js'
+import { productsRouter } from './modules/catalog/products.routes.js'
+import { producersRouter } from './modules/catalog/producers.routes.js'
 
 /**
  * The single place where feature routers are mounted.
@@ -18,5 +19,7 @@ export const apiRouter = Router()
 
 const v1 = Router()
 v1.use('/health', healthRouter)
-apiRouter.use('/v1',v1)
+v1.use('/products', productsRouter)
+v1.use('/producers', producersRouter)
+apiRouter.use('/v1', v1)
 
