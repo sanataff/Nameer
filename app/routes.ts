@@ -1,5 +1,4 @@
 import { index, route, type RouteConfig } from '@react-router/dev/routes'
-
 export default [
   index('./routes/home.tsx'),
 
@@ -22,6 +21,7 @@ export default [
   ]),
  
   route('login', './routes/auth/login.tsx'),
+  route('onboarding', './routes/onboarding.tsx'),
   route('admin/login', './routes/admin/login.tsx'),
   route('admin', './routes/admin/layout.tsx', [
     index('./routes/admin/dashboard.tsx'),
@@ -34,9 +34,11 @@ export default [
   ]),
   route('register/supplier', './routes/auth/register-supplier.tsx'),
   route('register/cafe', './routes/auth/register-cafe.tsx'),
-  route('supplier/dashboard', './routes/supplier/dashboard.tsx'),
-  route('supplier/products', './routes/supplier/products.tsx'),
-  route('supplier/orders', './routes/supplier/orders.tsx'),
-  route('supplier/notifications', './routes/supplier/notifications.tsx'),
-  route('supplier/chat', './routes/supplier/chat.tsx'),
+  route('supplier', './routes/supplier/layout.tsx', [
+    route('dashboard', './routes/supplier/dashboard.tsx'),
+    route('products', './routes/supplier/products.tsx'),
+    route('orders', './routes/supplier/orders.tsx'),
+    route('notifications', './routes/supplier/notifications.tsx'),
+    route('chat', './routes/supplier/chat.tsx'),
+  ]),
 ] satisfies RouteConfig
