@@ -11,6 +11,7 @@ import {
 import { DirectionProvider } from './client/src/components/ui/direction'
 import './client/src/i18n'
 import './client/src/index.css'
+import { ClerkProvider } from '@clerk/react-router'
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -33,6 +34,7 @@ export function Layout({ children }: { children: ReactNode }) {
   )
 }
 
+
 export default function Root() {
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage?.split('-')[0] ?? 'ar'
@@ -42,11 +44,20 @@ export default function Root() {
     document.documentElement.lang = language
     document.documentElement.dir = direction
   }, [direction, language])
-
-  return (
+const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+  return  (
+    <ClerkProvider
+      publishableKey={clerkPublishableKey}
+      signInUrl="/login"
+      signUpUrl="/register/supplier"
+      afterSignOutUrl="/"
+      signInFallbackRedirectUrl="/onboarding"
+      signUpFallbackRedirectUrl="/onboarding"
+    >
     <DirectionProvider direction={direction}>
       <Outlet />
     </DirectionProvider>
+    </ClerkProvider>
   )
 }
 
