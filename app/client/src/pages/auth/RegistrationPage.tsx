@@ -1,13 +1,13 @@
+// Registration details are collected after the Clerk identity and the role
+// selection. Clerk owns email/password; this form saves the role-specific
+// business profile to the Nameer API.
+import { useAuth } from '@clerk/react-router'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import {
-  createRegisteredUser,
-  UserEmailAlreadyExistsError,
-  UserStorageQuotaError,
-  type CafeApplicationDetails,
-  type CafeApplicationDocument,
-  type CafeDocumentMimeType,
+import type {
+  CafeApplicationDocument,
+  CafeDocumentMimeType,
 } from '@/api/users'
 import { AppShell } from '@/components/AppShell'
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { ApiRequestError, useApi, type ApiUser } from '@/lib/api'
 
 export type AccountRole = 'supplier' | 'cafe'
 
@@ -89,10 +90,10 @@ type RegistrationPageProps = {
 
 export function RegistrationPage({ role }: RegistrationPageProps) {
   const { t } = useTranslation()
+  const { isLoaded, isSignedIn } = useAuth()
+  const api = useApi()
   const navigate = useNavigate()
-  const [message, setMessage] = useState('')
   const [formError, setFormError] = useState('')
-  const [supplierName, setSupplierName] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   usePageTitle(t('registration.title'))
@@ -100,9 +101,18 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
-    setMessage('')
+
+    if (!isSignedIn) {
+      navigate('/login', { replace: true })
+      return
+    }
+
     const formData = new FormData(event.currentTarget)
+    const backendRole = role === 'supplier' ? 'producer' : 'cafe'
     let cafeDocumentFiles:
+      | [File, CafeDocumentMimeType, File, CafeDocumentMimeType]
+      | null = null
+    let supplierDocumentFiles:
       | [File, CafeDocumentMimeType, File, CafeDocumentMimeType]
       | null = null
 
@@ -117,10 +127,46 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
       const healthCertificateExpiry = String(formData.get('healthCertificateExpiry') ?? '')
 
       if (authorizationExpiry < localToday || healthCertificateExpiry < localToday) {
-        setMessage('')
         setFormError(t('registration.expiredDocument'))
         return
       }
+
+      const authorizationFileValue = formData.get('authorizationDocument')
+      const healthCertificateFileValue = formData.get('healthCertificateDocument')
+      const authorizationFile =
+        authorizationFileValue instanceof File ? authorizationFileValue : null
+      const healthCertificateFile =
+        healthCertificateFileValue instanceof File ? healthCertificateFileValue : null
+
+      if (
+        !authorizationFile ||
+        authorizationFile.size === 0 ||
+        !healthCertificateFile ||
+        healthCertificateFile.size === 0
+      ) {
+        setFormError(t('registration.supplierDocumentsRequired'))
+        return
+      }
+      if (
+        authorizationFile.size > MAX_CAFE_DOCUMENT_SIZE ||
+        healthCertificateFile.size > MAX_CAFE_DOCUMENT_SIZE
+      ) {
+        setFormError(t('registration.documentTooLarge'))
+        return
+      }
+
+      const authorizationMimeType = getCafeDocumentMimeType(authorizationFile)
+      const healthCertificateMimeType = getCafeDocumentMimeType(healthCertificateFile)
+      if (!authorizationMimeType || !healthCertificateMimeType) {
+        setFormError(t('registration.documentFormatInvalid'))
+        return
+      }
+      supplierDocumentFiles = [
+        authorizationFile,
+        authorizationMimeType,
+        healthCertificateFile,
+        healthCertificateMimeType,
+      ]
     }
 
     if (role === 'cafe') {
@@ -162,15 +208,11 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
       ]
     }
 
-    if (formData.get('password') !== formData.get('confirmPassword')) {
-      setFormError(t('registration.passwordMismatch'))
-      return
-    }
-
     setSubmitting(true)
     const name = String(formData.get('businessName') ?? '').trim()
+
     try {
-      let cafeApplication: CafeApplicationDetails | undefined
+      let cafeApplication: Record<string, unknown> | undefined
       if (role === 'cafe') {
         if (!cafeDocumentFiles) {
           setFormError(t('registration.cafeDocumentsRequired'))
@@ -192,40 +234,100 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
         cafeApplication = {
           registeredBusinessName: String(formData.get('registeredBusinessName') ?? '').trim(),
           commercialRegistration: String(formData.get('commercialRegistration') ?? '').trim(),
-          vatNumber: String(formData.get('vatNumber') ?? '').trim(),
-          city: String(formData.get('city') ?? '').trim(),
-          district: String(formData.get('district') ?? '').trim(),
-          street: String(formData.get('street') ?? '').trim(),
-          buildingNumber: String(formData.get('buildingNumber') ?? '').trim(),
-          postalCode: String(formData.get('postalCode') ?? '').trim(),
-          shortAddress: String(formData.get('shortAddress') ?? '').trim(),
           commercialRegistrationDocument,
           operatingLicenseDocument,
         }
       }
-      await createRegisteredUser({
-        name,
-        email: String(formData.get('email') ?? '').trim(),
+
+      let supplierApplication: Record<string, unknown> | undefined
+      if (role === 'supplier') {
+        if (!supplierDocumentFiles) {
+          setFormError(t('registration.supplierDocumentsRequired'))
+          return
+        }
+        const [
+          authorizationFile,
+          authorizationMimeType,
+          healthCertificateFile,
+          healthCertificateMimeType,
+        ] = supplierDocumentFiles
+        const [authorizationDocument, healthCertificateDocument] = await Promise.all([
+          readCafeDocument(authorizationFile, authorizationMimeType),
+          readCafeDocument(healthCertificateFile, healthCertificateMimeType),
+        ])
+        supplierApplication = {
+          authorizationType: String(formData.get('authorizationType') ?? '').trim(),
+          authorizationNumber: String(formData.get('authorizationNumber') ?? '').trim(),
+          authorizationExpiry: String(formData.get('authorizationExpiry') ?? '').trim(),
+          authorizationDocument,
+          healthCertificateNumber: String(formData.get('healthCertificateNumber') ?? '').trim(),
+          healthCertificateExpiry: String(formData.get('healthCertificateExpiry') ?? '').trim(),
+          healthCertificateDocument,
+        }
+      }
+
+      const commonProfile = {
+        businessName: name,
         phone: String(formData.get('phone') ?? '').trim(),
-        role,
-        ...(cafeApplication ? { cafeApplication } : {}),
+        city: String(formData.get('city') ?? '').trim(),
+        district: String(formData.get('district') ?? '').trim(),
+        street: String(formData.get('street') ?? '').trim(),
+        buildingNumber: String(formData.get('buildingNumber') ?? '').trim(),
+        postalCode: String(formData.get('postalCode') ?? '').trim(),
+        shortAddress: String(formData.get('shortAddress') ?? '').trim(),
+        vatNumber: String(formData.get('vatNumber') ?? '').trim(),
+      }
+
+      const profile =
+        role === 'cafe'
+          ? { ...commonProfile, ...cafeApplication }
+          : { ...commonProfile, ...supplierApplication }
+
+      await api<{ user: ApiUser }>('/auth/profile', {
+        method: 'PATCH',
+        body: { role: backendRole, profile },
       })
-      setMessage(t('registration.success'))
-      if (role === 'supplier') setSupplierName(name)
+
+      navigate(
+        role === 'supplier' ? '/supplier/dashboard' : '/business/home-page-cafes',
+        {
+          replace: true,
+          state: role === 'supplier' ? { businessName: name } : undefined,
+        },
+      )
     } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 401) {
+        if (error.body?.error.code === 'ACCOUNT_NOT_PROVISIONED') {
+          navigate('/onboarding', { replace: true })
+        } else {
+          navigate('/login', { replace: true })
+        }
+        return
+      }
+
       setFormError(
-        error instanceof UserEmailAlreadyExistsError
-          ? t('registration.emailExists')
-          : error instanceof UserStorageQuotaError
-            ? t('registration.storageFull')
-            : error instanceof CafeDocumentReadError
-              ? t('registration.documentReadError')
-              : t('registration.saveError'),
+        error instanceof CafeDocumentReadError
+          ? t('registration.documentReadError')
+          : error instanceof ApiRequestError
+            ? error.message
+            : t('registration.saveError'),
       )
     } finally {
       setSubmitting(false)
     }
   }
+
+  if (!isLoaded) {
+    return (
+      <AppShell>
+        <main className="auth-page" aria-busy="true">
+          <p>Loading…</p>
+        </main>
+      </AppShell>
+    )
+  }
+
+  if (!isSignedIn) return <Navigate to="/login" replace />
 
   return (
     <AppShell>
@@ -246,19 +348,6 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
                   {t(role === 'supplier' ? 'common.businessName' : 'common.cafeName')}
                 </FieldLabel>
                 <Input id="business-name" name="businessName" autoComplete="organization" required />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="register-email">{t('common.email')}</FieldLabel>
-                <Input
-                  id="register-email"
-                  name="email"
-                  type="email"
-                  dir="ltr"
-                  placeholder={t('common.emailPlaceholder')}
-                  autoComplete="email"
-                  required
-                />
               </Field>
 
               <div className="auth-field-row">
@@ -494,63 +583,15 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
                 </FieldSet>
               )}
 
-              <div className="auth-field-row">
-                <Field>
-                  <FieldLabel htmlFor="register-password">{t('common.password')}</FieldLabel>
-                  <Input
-                    id="register-password"
-                    name="password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="confirm-password">{t('common.confirmPassword')}</FieldLabel>
-                  <Input
-                    id="confirm-password"
-                    name="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
-                </Field>
-              </div>
             </FieldGroup>
 
             {formError && <p className="form-feedback form-error" role="alert">{formError}</p>}
-            {message && <p className="form-feedback" role="status">{message}</p>}
 
             <Button className="auth-submit" type="submit" disabled={submitting}>
-              {t('common.createAccount')}
+              {t('auth.completeProfile')}
             </Button>
-            {role === 'supplier' && message && !formError && (
-              <Button
-                className="auth-submit"
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  navigate('/supplier/dashboard', {
-                    state: { businessName: supplierName },
-                  })
-                }
-              >
-                {t('supplierDashboard.preview')}
-              </Button>
-            )}
           </form>
 
-          <div className="auth-footer">
-            <Link className="text-button" to="/">
-              {t('common.backToRoleSelection')}
-            </Link>
-            <p className="auth-switch">
-              {t('common.alreadyHaveAccount')}{' '}
-              <Link to="/login">{t('common.signIn')}</Link>
-            </p>
-          </div>
         </section>
       </main>
     </AppShell>

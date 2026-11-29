@@ -1,101 +1,172 @@
-import { getToken } from '@clerk/react-router'
-import { twJoin } from 'cn'
-import { useState, type FormEvent } from 'react'
-import { API_BASE_URL } from '@/lib/api'
+import { ChefHat, Store } from 'lucide-react'
+import { useAuth } from '@clerk/react-router'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  ApiRequestError,
+  useApi,
+  type ApiUser,
+} from '@/lib/api'
+import { getUserDestination } from '@/lib/auth-routing'
 
 type PublicRole = 'producer' | 'cafe'
 
-/**
- * TODO: Implement the onboarding flow.
- *
- * The page must be used only while signed in with Clerk.
- *
- * On submit:
- * 1. Get the Clerk token with `useAuth().getToken()`.
- * 2. `POST /api/v1/auth/onboarding` with `{ role }` and the bearer token.
- * 3. On success, fetch `GET /api/v1/auth/me` and redirect by role:
- *      producer -> /supplier/dashboard
- *      cafe     -> /business/home-page-cafes
- *      admin    -> /admin
- * 4. On `409 ALREADY_ONBOARDED`, fetch `/me` and redirect.
- * 5. On `401`, send the user back to `/login`.
- *
- * Only `producer` and `cafe` are allowed here. Never let the client assign
- * `admin`; the backend must enforce that too.
- */
 export function OnboardingPage() {
-  const [role, setRole] = useState<PublicRole>('producer')
+  const { isLoaded, isSignedIn } = useAuth()
+  const { t } = useTranslation()
+  const api = useApi()
+  const navigate = useNavigate()
+  const [role, setRole] = useState<PublicRole | null>(null)
+  const [checking, setChecking] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  useEffect(() => {
+    if (!isLoaded) return
+
+    if (!isSignedIn) {
+      navigate('/login', { replace: true })
+      return
+    }
+
+    let cancelled = false
+
+    async function checkAccount() {
+      try {
+        const data = await api<{ user: ApiUser }>('/auth/me')
+        if (cancelled) return
+        navigate(getUserDestination(data.user), { replace: true })
+      } catch (error) {
+        if (cancelled) return
+
+        if (
+          error instanceof ApiRequestError &&
+          error.status === 401 &&
+          error.body?.error.code === 'ACCOUNT_NOT_PROVISIONED'
+        ) {
+          setChecking(false)
+          return
+        }
+
+        if (error instanceof ApiRequestError && error.status === 401) {
+          navigate('/login', { replace: true })
+          return
+        }
+
+        setChecking(false)
+        setMessage(
+          error instanceof Error ? error.message : t('auth.profileLookupFailed'),
+        )
+      }
+    }
+
+    void checkAccount()
+
+    return () => {
+      cancelled = true
+    }
+  }, [api, isLoaded, isSignedIn, navigate, t])
+
+  async function handleRoleSelect(selectedRole: PublicRole) {
+    if (submitting) return
     setMessage('')
-    try{
-      const token = await getToken()
-      if (!token) throw new Error('Please sign in again')
-        const response = await fetch(`${API_BASE_URL}/auth/onboarding`, {
-      method:'POST',
-       headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ role }),
-    })
-    const result = await response.json()
-    if(!response.ok){
-      throw new Error(result.error?.message ??`Request failed (${response.status})` );
-      
+    setRole(selectedRole)
+    setSubmitting(true)
 
-    }
-    setMessage(`Profile created for ${result.user.role}.`)
+    try {
+      await api<{ user: ApiUser }>('/auth/onboarding', {
+        method: 'POST',
+        body: { role: selectedRole },
+      })
 
+      navigate(
+        selectedRole === 'producer' ? '/register/supplier' : '/register/cafe',
+        { replace: true },
+      )
+    } catch (error) {
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 409 &&
+        error.body?.error.code === 'ALREADY_ONBOARDED'
+      ) {
+        try {
+          const data = await api<{ user: ApiUser }>('/auth/me')
+          navigate(getUserDestination(data.user), { replace: true })
+          return
+        } catch {
+          setMessage(t('auth.profileLookupFailed'))
+          setRole(null)
+          return
+        }
+      }
 
-    }
-    catch(error){
-          setMessage(error instanceof Error ? error.message : 'Could not create your profile.')
- 
+      if (error instanceof ApiRequestError && error.status === 401) {
+        navigate('/login', { replace: true })
+        return
+      }
+
+      setRole(null)
+      setMessage(
+        error instanceof Error ? error.message : t('auth.profileCreateFailed'),
+      )
+    } finally {
+      setSubmitting(false)
     }
   }
 
+  if (!isLoaded || checking) {
+    return (
+      <main className="auth-page" aria-busy="true">
+        <p>Checking your account…</p>
+      </main>
+    )
+  }
+
+  if (!isSignedIn) return null
+
   return (
     <main className="auth-page">
-      <section className="form-screen" aria-labelledby="onboarding-title">
+      <section className="role-screen" aria-labelledby="onboarding-title">
         <header className="auth-heading">
-          <h1 id="onboarding-title">Choose your account type</h1>
-          <p>This choice is stored with your Nameer profile.</p>
+          <h1 id="onboarding-title">{t('auth.onboardingTitle')}</h1>
+          <p>{t('auth.onboardingDescription')}</p>
         </header>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <fieldset>
-            <legend>Account type</legend>
+        <ToggleGroup
+          aria-label={t('auth.accountType')}
+          className="role-options"
+          value={role ? [role] : []}
+          variant="outline"
+          spacing={5}
+          disabled={submitting}
+          onValueChange={(values) => {
+            const selectedRole = values[0]
+            if (selectedRole === 'producer' || selectedRole === 'cafe') {
+              void handleRoleSelect(selectedRole)
+            }
+          }}
+        >
+          <ToggleGroupItem value="producer" className="role-option">
+            <span className="role-illustration" aria-hidden="true">
+              <ChefHat />
+            </span>
+            <span className="role-option-label">
+              {t('roleSelection.supplier')}
+            </span>
+          </ToggleGroupItem>
 
-            <label>
-              <input
-                type="radio"
-                name="role"
-                value="producer"
-                checked={role === 'producer'}
-                onChange={() => setRole('producer')}
-              />
-              Producer (supplier)
-            </label>
+          <ToggleGroupItem value="cafe" className="role-option">
+            <span className="role-illustration" aria-hidden="true">
+              <Store />
+            </span>
+            <span className="role-option-label">{t('roleSelection.cafe')}</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
 
-            <label>
-              <input
-                type="radio"
-                name="role"
-                value="cafe"
-                checked={role === 'cafe'}
-                onChange={() => setRole('cafe')}
-              />
-              Café
-            </label>
-          </fieldset>
-
-          {message ? <p role="status">{message}</p> : null}
-
-          <button type="submit">Continue</button>
-        </form>
+        {submitting ? <p>{t('auth.creatingProfile')}</p> : null}
+        {message ? <p className="form-feedback form-error" role="alert">{message}</p> : null}
       </section>
     </main>
   )

@@ -330,6 +330,11 @@ html[dir="rtl"] .role-option {
   background: var(--background);
 }
 
+.role-option[data-pressed] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
 .role-illustration {
   display: grid;
   width: 100%;
