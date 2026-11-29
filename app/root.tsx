@@ -13,6 +13,14 @@ import './client/src/i18n'
 import './client/src/index.css'
 import { ClerkProvider } from '@clerk/react-router'
 
+const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
+if (!clerkPublishableKey) {
+  throw new Error(
+    'Missing VITE_CLERK_PUBLISHABLE_KEY. Add it to the project root .env file.',
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
@@ -44,8 +52,7 @@ export default function Root() {
     document.documentElement.lang = language
     document.documentElement.dir = direction
   }, [direction, language])
-const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
-  return  (
+  return (
     <ClerkProvider
       publishableKey={clerkPublishableKey}
       signInUrl="/login"
@@ -54,9 +61,9 @@ const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
       signInFallbackRedirectUrl="/onboarding"
       signUpFallbackRedirectUrl="/onboarding"
     >
-    <DirectionProvider direction={direction}>
-      <Outlet />
-    </DirectionProvider>
+      <DirectionProvider direction={direction}>
+        <Outlet />
+      </DirectionProvider>
     </ClerkProvider>
   )
 }
