@@ -1,6 +1,6 @@
 import { ApiError } from '../../lib/ApiError.js'
 import { User, type UserDocument } from '../../models/User.js'
-import type { PublicRole } from './auth.schema.js'
+import type { CompleteProfileInput, PublicRole } from './auth.schema.js'
 
 export interface ProvisionUserInput {
   clerkId: string
@@ -68,4 +68,33 @@ export async function provisionUser(input: ProvisionUserInput): Promise<UserDocu
     }
     throw error
   }
+}
+
+/**
+ * Saves the role-specific business profile after onboarding. The role must
+ * match the local account so a café cannot submit producer licenses, etc.
+ */
+export async function completeProfile(
+  clerkId: string,
+  input: CompleteProfileInput,
+): Promise<UserDocument> {
+  const user = await User.findOne({ clerkId })
+
+  if (!user) {
+    throw ApiError.unauthorized('Account not provisioned', 'ACCOUNT_NOT_PROVISIONED')
+  }
+
+  if (user.status !== 'active') {
+    throw ApiError.forbidden('Account is suspended', 'ACCOUNT_SUSPENDED')
+  }
+
+  if (user.role !== input.role) {
+    throw ApiError.forbidden('Role does not match account role', 'ROLE_MISMATCH')
+  }
+
+  user.profile = input.profile
+  user.profileCompleted = true
+  await user.save()
+
+  return user
 }
