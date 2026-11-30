@@ -7,6 +7,7 @@ export const MOCK_ROLE_HEADER = 'x-mock-role'
 export const MOCK_EMAIL_HEADER = 'x-mock-email'
 export const MOCK_NAME_HEADER = 'x-mock-name'
 export const MOCK_PROFILE_COMPLETED_HEADER = 'x-mock-profile-completed'
+export const MOCK_APPROVAL_STATUS_HEADER = 'x-mock-approval-status'
 
 function isMockEnvironment(environment: string): boolean {
   return environment === 'development' || environment === 'test'
@@ -75,6 +76,25 @@ export function createMockRequireUser(environment: string): RequestHandler {
 
     const email = req.header(MOCK_EMAIL_HEADER)?.trim() || `${id}@example.test`
     const name = req.header(MOCK_NAME_HEADER)?.trim() || `Mock ${role}`
+    const approvalStatus = req.header(MOCK_APPROVAL_STATUS_HEADER)?.trim()
+
+    if (
+      approvalStatus !== undefined &&
+      approvalStatus !== 'approved' &&
+      approvalStatus !== 'pending' &&
+      approvalStatus !== 'rejected'
+    ) {
+      next(ApiError.badRequest(
+        'Mock approval status must be approved, pending, or rejected',
+        'INVALID_MOCK_APPROVAL_STATUS',
+      ))
+      return
+    }
+
+    const profile =
+      role === 'producer' && approvalStatus
+        ? { approvalStatus }
+        : null
 
     req.user = {
       id,
@@ -83,7 +103,7 @@ export function createMockRequireUser(environment: string): RequestHandler {
       name,
       role: role as Role,
       status: 'active',
-      profile: null,
+      profile,
       profileCompleted,
     }
 

@@ -61,6 +61,57 @@ export const requireUser: RequestHandler = async (req, _res, next) => {
 }
 
 /**
+ * Optionally attaches the authenticated user for public routes that expose
+ * different fields or visibility to producers, cafés and admins.
+ *
+ * Missing authentication is allowed for anonymous access. Invalid identities
+ * and account states remain subject to the normal auth errors.
+ */
+export const optionalUser: RequestHandler = async (req, _res, next) => {
+  try {
+    const { userId } = getAuth(req)
+
+    if (userId) {
+      const user = await User.findOne({ clerkId: userId })
+      if (!user) {
+        throw ApiError.unauthorized('Account not provisioned', 'ACCOUNT_NOT_PROVISIONED')
+      }
+      if (user.status !== 'active') {
+        throw ApiError.forbidden('Account is suspended', 'ACCOUNT_SUSPENDED')
+      }
+
+      req.user = {
+        id: String(user._id),
+        clerkId: user.clerkId,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        status: user.status,
+        profile: user.profile ?? null,
+        profileCompleted: user.profileCompleted ?? false,
+      }
+      next()
+      return
+    }
+
+    const mockEnvironment =
+      process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
+    const hasMockIdentity =
+      Boolean(req.header('x-mock-user-id')?.trim()) ||
+      Boolean(req.header('x-mock-role')?.trim())
+
+    if (mockEnvironment && hasMockIdentity) {
+      createMockRequireUser(process.env.NODE_ENV ?? 'development')(req, _res, next)
+      return
+    }
+
+    next()
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
  * Allows only the given roles. Must run after requireUser.
  *
  * Usage:

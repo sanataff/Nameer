@@ -4,6 +4,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express'
 import { ApiError } from '../lib/ApiError.js'
 import {
   createMockRequireUser,
+  MOCK_APPROVAL_STATUS_HEADER,
   MOCK_PROFILE_COMPLETED_HEADER,
   MOCK_ROLE_HEADER,
   MOCK_USER_ID_HEADER,
@@ -133,4 +134,35 @@ test('unrecognised environments mock authentication fails closed', () => {
   assert.ok(result.error instanceof ApiError)
   assert.equal(result.error.statusCode, 401)
   assert.equal(request.user, undefined)
+})
+
+test('mock approved and unapproved producer profiles use the existing profile shape', () => {
+  const approved = createRequest({
+    [MOCK_USER_ID_HEADER]: 'producer-approved',
+    [MOCK_ROLE_HEADER]: 'producer',
+    [MOCK_APPROVAL_STATUS_HEADER]: 'approved',
+  })
+  runMiddleware(createMockRequireUser('test'), approved)
+  assert.deepEqual(approved.user?.profile, { approvalStatus: 'approved' })
+
+  const unapproved = createRequest({
+    [MOCK_USER_ID_HEADER]: 'producer-unapproved',
+    [MOCK_ROLE_HEADER]: 'producer',
+    [MOCK_APPROVAL_STATUS_HEADER]: 'pending',
+  })
+  runMiddleware(createMockRequireUser('test'), unapproved)
+  assert.deepEqual(unapproved.user?.profile, { approvalStatus: 'pending' })
+})
+
+test('rejects invalid mock approval statuses', () => {
+  const request = createRequest({
+    [MOCK_USER_ID_HEADER]: 'producer-1',
+    [MOCK_ROLE_HEADER]: 'producer',
+    [MOCK_APPROVAL_STATUS_HEADER]: 'unknown',
+  })
+  const result = runMiddleware(createMockRequireUser('development'), request)
+
+  assert.ok(result.error instanceof ApiError)
+  assert.equal(result.error.statusCode, 400)
+  assert.equal(result.error.code, 'INVALID_MOCK_APPROVAL_STATUS')
 })
