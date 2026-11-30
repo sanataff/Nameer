@@ -1,4 +1,6 @@
+import { profile } from 'console'
 import { ApiError } from '../../lib/ApiError.js'
+import { Producer } from '../../models/Producer.js'
 import { User, type UserDocument } from '../../models/User.js'
 import type { CompleteProfileInput, PublicRole } from './auth.schema.js'
 
@@ -91,6 +93,40 @@ export async function completeProfile(
   if (user.role !== input.role) {
     throw ApiError.forbidden('Role does not match account role', 'ROLE_MISMATCH')
   }
+
+  // TODO(F1.4): Keep the `Producer` collection in sync with the saved profile.
+  //
+  // `PATCH /auth/profile` currently writes the producer details to
+  // `user.profile` only. The catalog (`GET /producers`, `GET /products`) reads
+  // from the `Producer` collection, so a producer who finishes onboarding is
+  // still invisible to buyers until a separate record exists.
+  //
+  // Hints:
+  // - When `user.role === 'producer'`, upsert a `Producer` by `ownerId` using the
+  //   saved profile: `businessName` -> `name` and `city` -> `city`. The
+  //   `Producer` model has no phone/district/street fields today, so either
+  //   extend it or keep those address details in `user.profile` and expose only
+  //   the catalog fields publicly. Use `status: 'pending'` for new profiles;
+  //   never copy a client-supplied status or rating.
+  // - When a café completes its profile, do not touch `Producer`.
+  // - `producerProfileSchema.businessName` is a single string but the `Producer`
+  //   model stores `{ en, ar }`. Either duplicate the value for both languages
+  //   or extend the profile schema with bilingual names; document the choice.
+  // - If the user save and the producer upsert must both succeed, wrap them in a
+  //   transaction (requires a MongoDB replica set) or handle partial failure.
+
+if(user.role === 'producer'){
+  const {businessName, city }= input.profile
+await Producer.findOneAndUpdate(
+    { ownerId: user._id },
+    {
+      $set: { name: { en: businessName, ar: businessName }, city },
+      $setOnInsert: { ownerId: user._id, status: 'pending' },
+    },
+    { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+  )
+
+}
 
   user.profile = input.profile
   user.profileCompleted = true
