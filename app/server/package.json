@@ -11,6 +11,7 @@
     "start": "tsx src/server.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test src/middleware/*.test.ts",
     "seed:admin": "tsx src/scripts/seed-admin.ts"
   },
   "dependencies": {

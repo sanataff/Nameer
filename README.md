@@ -44,6 +44,48 @@ npm run lint
 npm run build
 ```
 
+## Development-only mocked API authentication
+
+The backend supports mock identities in `development` and `test` environments.
+Mock authentication is intended only for protected API routes and is never
+exposed through a public authentication endpoint.
+
+Send these headers with a protected backend request:
+
+```text
+x-mock-user-id: producer-a
+x-mock-role: producer
+```
+
+Supported roles are `producer`, `cafe`, and `admin`. You may use different
+`x-mock-user-id` values to test multiple producer accounts and resource
+ownership.
+
+Optional headers:
+
+```text
+x-mock-email: producer-a@example.test
+x-mock-name: Producer A
+x-mock-profile-completed: true
+```
+
+For example:
+
+```bash
+curl http://localhost:4000/api/v1/auth/me \
+  -H "x-mock-user-id: producer-a" \
+  -H "x-mock-role: producer"
+```
+
+The mock middleware populates the same `req.user` shape used by future JWT
+authentication. Existing `requireRole(...)` middleware remains the role
+authorization mechanism. Real Clerk authentication takes precedence whenever a
+real Clerk identity is present.
+
+Mock authentication is disabled in `production` and in every unrecognised
+environment. Missing identities return `401`; invalid mock roles and invalid
+optional values return `400` validation errors; role restrictions return `403`.
+
 ## Project structure
 
 ```text
