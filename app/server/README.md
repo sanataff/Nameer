@@ -61,3 +61,20 @@ This adds the model and service only; order HTTP routes and authentication are
 not implemented yet.
 
 Run the state-machine tests with `npm run test:orders`.
+
+## Current user
+
+`GET /api/v1/users/me` requires a valid Clerk session and an active local
+account. It returns `200 OK` with `{ user: { id, name, email, role, status,
+profileCompleted } }` and `Cache-Control: no-store`.
+
+The readable-field assumption is that the signed-in user can see their own
+Nameer account ID, name, email, role, status, and profile completion flag.
+The allowlist excludes the Clerk ID, timestamps, and the entire stored business
+profile, including registration and verification documents, pending agreement on
+which business fields can be returned.
+
+The API returns `401 UNAUTHORIZED` for a missing session,
+`401 ACCOUNT_NOT_PROVISIONED` when the session has no local account, and
+`403 ACCOUNT_SUSPENDED` for a suspended account. Errors use the shared API
+error envelope.
