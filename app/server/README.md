@@ -64,17 +64,42 @@ Run the state-machine tests with `npm run test:orders`.
 
 ## Current user
 
-`GET /api/v1/users/me` requires a valid Clerk session and an active local
-account. It returns `200 OK` with `{ user: { id, name, email, role, status,
-profileCompleted } }` and `Cache-Control: no-store`.
+`GET /api/v1/users/me` reads the signed-in user's account. `PATCH
+/api/v1/users/me` updates the signed-in user's business details. Both require
+a valid Clerk session and an active local account. Both return `200 OK` with
+`{ user: { id, name, email, role, status, profileCompleted, profile } }` and
+`Cache-Control: no-store`.
 
-The readable-field assumption is that the signed-in user can see their own
-Nameer account ID, name, email, role, status, and profile completion flag.
-The allowlist excludes the Clerk ID, timestamps, and the entire stored business
-profile, including registration and verification documents, pending agreement on
-which business fields can be returned.
+### Editable and readable fields
 
-The API returns `401 UNAUTHORIZED` for a missing session,
-`401 ACCOUNT_NOT_PROVISIONED` when the session has no local account, and
-`403 ACCOUNT_SUSPENDED` for a suspended account. Errors use the shared API
-error envelope.
+The editable-field assumption is that café and producer accounts can change
+`businessName`, `phone`, `city`, and `district`. These are the business name,
+contact number, and general location shown by the account settings UI. The
+API uses the onboarding validation and length limits for these four fields.
+PATCH requires a `profile` object containing at least one of them.
+
+```json
+{ "profile": { "businessName": "Example Café", "city": "Riyadh" } }
+```
+
+The response exposes only those four business fields when present and valid.
+For admins and accounts without a stored business profile, `profile` is `null`.
+Café and producer accounts can supply these details before completing
+onboarding. PATCH preserves omitted fields and leaves `profileCompleted` as-is.
+Name and email are visible to the account owner and remain Clerk-managed.
+Identifiers, role, status, completion flags, detailed address fields, legal
+registration details, tax details, and verification documents are outside the
+PATCH allowlist. The response also excludes Clerk IDs, timestamps, and stored
+business fields outside the four-field allowlist.
+
+### Errors
+
+- `400 VALIDATION_ERROR` for a missing, empty, invalid, or unsupported body.
+- `401 UNAUTHORIZED` for a missing session and `401 ACCOUNT_NOT_PROVISIONED`
+  when the session has no local account.
+- `403 ACCOUNT_SUSPENDED` for a suspended account and `403 FORBIDDEN` when an
+  admin attempts to edit a business profile.
+- `409 ACCOUNT_CHANGED` if the account no longer matches the authenticated
+  role and active status when the update is applied.
+
+Errors use the shared API error envelope.
