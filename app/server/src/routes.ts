@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import { healthRouter } from './modules/health/health.routes.js'
+import { productsRouter } from './modules/catalog/products.routes.js'
+import { producersRouter } from './modules/catalog/producers.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { productRouter } from './modules/products/product.routes.js'
 
@@ -16,7 +18,8 @@ export const apiRouter = Router()
 
 const v1 = Router()
 v1.use('/health', healthRouter)
+v1.use('/products', productsRouter)
+v1.use('/producers', producersRouter)
 v1.use('/auth', authRouter)
-v1.use('/products', productRouter)
+v1.use('/users', usersRouter)
 apiRouter.use('/v1', v1)
-
