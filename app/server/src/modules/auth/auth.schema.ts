@@ -42,6 +42,15 @@ const baseProfileSchema = z.object({
   vatNumber: z.string().trim().max(30).optional().default(''),
 })
 
+/**
+ * TODO(F1.4): Reuse this shape for `PUT /api/v1/producers/me/profile`.
+ *
+ * The producer profile is currently only validated here for onboarding /
+ * `PATCH /auth/profile`. Export a shared update schema (or this schema) from a
+ * module both routers can import so the profile route cannot accept fields the
+ * onboarding flow rejects. Keep `status`, `rating`, and verification-document
+ * ownership server-side.
+ */
 export const producerProfileSchema = baseProfileSchema.extend({
   authorizationType: z.string().trim().min(1).max(50),
   authorizationNumber: z.string().trim().min(1).max(80),
