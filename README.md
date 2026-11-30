@@ -86,6 +86,29 @@ Mock authentication is disabled in `production` and in every unrecognised
 environment. Missing identities return `401`; invalid mock roles and invalid
 optional values return `400` validation errors; role restrictions return `403`.
 
+### Producer product data contract
+
+The existing producer catalogue contract uses these product fields:
+
+```text
+name.en, name.ar
+description.en, description.ar
+category: sweets | bakery | savory | beverages
+price: finite number greater than zero
+quantity: integer greater than or equal to zero
+availability: available | unavailable
+```
+
+The backend stores the owning producer as `producerId` in MongoDB and derives
+it from the authenticated `req.user.id`. Clients must not send `producerId`,
+`id`, `_id`, `createdAt`, `updatedAt`, or `__v`.
+
+Availability is an operational sellability flag. A separate publication status
+is not currently agreed or implemented; no draft/published enum or approval
+field should be inferred until that contract is defined. Producer approval,
+when agreed, must be enforced by authentication/profile/domain services rather
+than by this data-model-only validation layer.
+
 ## Project structure
 
 ```text
