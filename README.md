@@ -44,6 +44,233 @@ npm run lint
 npm run build
 ```
 
+## Development-only mocked API authentication
+
+The backend supports mock identities in `development` and `test` environments.
+Mock authentication is intended only for protected API routes and is never
+exposed through a public authentication endpoint.
+
+Send these headers with a protected backend request:
+
+```text
+x-mock-user-id: producer-a
+x-mock-role: producer
+```
+
+Supported roles are `producer`, `cafe`, and `admin`. You may use different
+`x-mock-user-id` values to test multiple producer accounts and resource
+ownership.
+
+Optional headers:
+
+```text
+x-mock-email: producer-a@example.test
+x-mock-name: Producer A
+x-mock-profile-completed: true
+x-mock-approval-status: approved
+```
+
+For example:
+
+```bash
+curl http://localhost:4000/api/v1/auth/me \
+  -H "x-mock-user-id: producer-a" \
+  -H "x-mock-role: producer"
+```
+
+The mock middleware populates the same `req.user` shape used by future JWT
+authentication. Existing `requireRole(...)` middleware remains the role
+authorization mechanism. Real Clerk authentication takes precedence whenever a
+real Clerk identity is present.
+
+Mock authentication is disabled in `production` and in every unrecognised
+environment. Missing identities return `401`; invalid mock roles and invalid
+optional values return `400` validation errors; role restrictions return `403`.
+
+### Producer product data contract
+
+The existing producer catalogue contract uses these product fields:
+
+```text
+name.en, name.ar
+description.en, description.ar
+category: sweets | bakery | savory | beverages
+price: finite number greater than zero
+quantity: integer greater than or equal to zero
+availability: available | unavailable
+```
+
+The backend stores the owning producer as `producerId` in MongoDB and derives
+it from the authenticated `req.user.id`. Clients must not send `producerId`,
+`id`, `_id`, `createdAt`, `updatedAt`, or `__v`.
+
+Availability is an operational sellability flag. A separate publication status
+is not currently agreed or implemented; no draft/published enum or approval
+field should be inferred until that contract is defined. Producer approval,
+when agreed, must be enforced by authentication/profile/domain services rather
+than by this data-model-only validation layer.
+
+Partial updates accept only the product fields above. Each supplied field is
+validated independently, omitted fields remain unchanged, and protected,
+generated, and system-managed fields are rejected by the common validation
+error response.
+
+### Product API behavior
+
+- `POST /api/v1/products` requires a mocked or real authenticated `producer`.
+  Ownership is derived from `req.user.id`; client ownership fields are rejected.
+- Creation is fail-closed until the existing producer profile exposes
+  `approvalStatus: "approved"`. Draft/publication status is not implemented
+  because no agreed field or enum exists.
+- `GET /api/v1/products/:productId` uses MongoDB ObjectIds.
+- Producers can retrieve their own products.
+- Administrators can retrieve products.
+- Anonymous users and cafés receive only currently available products.
+- Unavailable listings and foreign producer listings return `404`.
+- `PATCH /api/v1/products/:productId` validates partial changes and returns
+  `{ product }`. An unapproved producer cannot set or retain `available`
+  listings.
+- `DELETE /api/v1/products/:productId` is a hard delete and returns
+  `{ deleted: true, id }`. No order product-reference model exists in the
+  repository, so no order-reference integrity rule is currently implemented.
+
+### Producer product API reference
+
+Protected creation, update, and delete operations require:
+
+```text
+x-mock-user-id: producer-a
+x-mock-role: producer
+x-mock-approval-status: approved
+```
+
+In development/test, use `x-mock-user-id` values to represent separate
+producer accounts. Use `x-mock-role: cafe` or `x-mock-role: admin` for their
+documented retrieval checks. Mock authentication is not enabled in production
+or unknown environments.
+
+Example creation request:
+
+```http
+POST /api/v1/products
+Content-Type: application/json
+x-mock-user-id: producer-a
+x-mock-role: producer
+x-mock-approval-status: approved
+
+{
+  "name": { "en": "Chocolate cookies", "ar": "كوكيز الشوكولاتة" },
+  "description": { "en": "Box of 12", "ar": "علبة من ١٢" },
+  "category": "sweets",
+  "price": 20,
+  "quantity": 48,
+  "availability": "available"
+}
+```
+
+Example creation response:
+
+```json
+{
+  "product": {
+    "id": "507f1f77bcf86cd799439012",
+    "name": { "en": "Chocolate cookies", "ar": "كوكيز الشوكولاتة" },
+    "description": { "en": "Box of 12", "ar": "علبة من ١٢" },
+    "category": "sweets",
+    "price": 20,
+    "quantity": 48,
+    "availability": "available",
+    "createdAt": "2026-11-30T16:00:00.000Z",
+    "updatedAt": "2026-11-30T16:00:00.000Z"
+  }
+}
+```
+
+Example partial update:
+
+```http
+PATCH /api/v1/products/507f1f77bcf86cd799439012
+Content-Type: application/json
+x-mock-user-id: producer-a
+x-mock-role: producer
+x-mock-approval-status: approved
+
+{ "price": 25, "availability": "unavailable" }
+```
+
+The response shape is `{ "product": { ... } }`.
+
+Example deletion response:
+
+```json
+{
+  "deleted": true,
+  "id": "507f1f77bcf86cd799439012"
+}
+```
+
+Validation rules:
+
+- Names require both `en` and `ar`, trimmed and limited to 80 characters.
+- Descriptions are optional and limited to 2000 characters per language.
+- Categories are `sweets`, `bakery`, `savory`, or `beverages`.
+- Price must be finite and greater than zero.
+- Quantity must be a nonnegative integer.
+- Availability must be `available` or `unavailable`.
+- Object IDs must be valid MongoDB ObjectIds.
+- Product ownership, `id`, `_id`, `createdAt`, `updatedAt`, and `__v` are
+  rejected in client request bodies.
+- Partial updates reject empty objects and preserve omitted fields.
+
+Visibility and ownership rules:
+
+- Only producers may create, update, or hard-delete products.
+- Ownership is derived from the authenticated `req.user.id`.
+- A producer can retrieve only their own product by item ID.
+- Administrators can retrieve products for moderation.
+- Cafés and anonymous users can retrieve only available products.
+- Unavailable and foreign producer products return `404`.
+- Approved status is read from the existing producer profile
+  `approvalStatus: "approved"`; no separate approval model is created.
+- A separate publication/draft status is not yet agreed and is not implemented.
+
+Common errors use:
+
+```json
+{
+  "error": {
+    "code": "CODE",
+    "message": "Human-readable explanation",
+    "details": null,
+    "requestId": "request-id"
+  }
+}
+```
+
+### Product integration verification
+
+Automated backend verification executed successfully:
+
+- `npm test` in `app/server`: **29 tests passed**
+- `npm run typecheck` in `app/server`: **passed**
+- `git diff --check`: **passed**
+- Repository `npm run lint`: **failed** on seven existing lint findings, not on
+  product endpoint implementation. The findings are in shadcn showcase/UI
+  exports, `use-mobile.ts`, and existing `_next` naming in
+  `app/server/src/middleware/error-handler.ts`.
+
+Remaining integration requirements:
+
+- Replace the frontend localStorage product API with authenticated API calls
+  and handle the `{ product }` and `{ deleted: true, id }` response shapes.
+- Replace mock `p-*` frontend IDs with MongoDB ObjectIds.
+- Wire real profile approval and publication-status fields agreed with the
+  profile team; publication remains fail-closed for missing approval.
+- Add the agreed producer catalogue collection endpoint only if the team
+  adopts one; it is not currently required by these item endpoints.
+- Resolve or document order reference handling before deletion is used against
+  real order records; no order product-reference model currently exists.
+
 ## Project structure
 
 ```text
