@@ -12,10 +12,9 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test src/middleware/*.test.ts src/modules/**/*.test.ts",
-    "seed:admin": "tsx src/scripts/seed-admin.ts"
     "seed:admin": "tsx src/scripts/seed-admin.ts",
     "seed:catalog": "tsx src/scripts/seed-catalog.ts",
-    "test:orders": "tsx --test src/modules/orders/order-status.test.ts"
+    "test:orders": "tsx --test src/modules/orders/*.test.ts"
   },
   "dependencies": {
     "@clerk/express": "^2.1.99",
