@@ -1,6 +1,9 @@
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose'
 import { localizedTextSchema } from './LocalizedText.js'
 
+export const ORDER_PAYMENT_METHODS = ['mada', 'cash'] as const
+export type OrderPaymentMethod = (typeof ORDER_PAYMENT_METHODS)[number]
+
 export const orderStatuses = [
   'placed',
   'accepted',
@@ -31,15 +34,21 @@ const orderItemSchema = new Schema(
 const orderSchema = new Schema(
   {
     cafeId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    producerId: { type: Schema.Types.ObjectId, ref: 'Producer', required: true },
+    // The producer's User account, matching Product.producerId. Producer
+    // profiles are linked to users through Producer.ownerId.
+    producerId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     items: {
       type: [orderItemSchema],
       required: true,
       validate: { validator: (items: unknown[]) => items.length > 0, message: 'An order needs at least one item' },
     },
     totalAmount: { type: Number, min: 0, default: 0, required: true },
-    deliveryAt: { type: Date, required: true },
-    note: { type: localizedTextSchema, required: true },
+    // Delivery details collected by the checkout screen.
+    address: { type: String, required: true, trim: true, maxlength: 300 },
+    payment: { type: String, enum: [...ORDER_PAYMENT_METHODS], required: true },
+    // Optional: the checkout screen does not collect a delivery time or note.
+    deliveryAt: { type: Date },
+    note: { type: localizedTextSchema },
     status: { type: String, enum: orderStatuses, default: 'placed', required: true },
   },
   { timestamps: true },
