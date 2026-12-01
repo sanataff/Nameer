@@ -17,6 +17,8 @@ test('defaults new orders to placed and computes totals from item price snapshot
         unitPrice: 26,
       },
     ],
+    address: 'Olaya, Riyadh',
+    payment: 'cash',
     deliveryAt: new Date('2026-12-01T10:00:00.000Z'),
     note: { en: 'Deliver in the morning.', ar: 'يرجى التوصيل صباحاً.' },
   })
@@ -26,6 +28,28 @@ test('defaults new orders to placed and computes totals from item price snapshot
   assert.equal(order.status, 'placed')
   assert.equal(order.totalAmount, 52)
   assert.equal(order.items[0].unitPrice, 26)
+})
+
+test('accepts a checkout order without a delivery time or note', async () => {
+  const order = new Order({
+    cafeId: new Types.ObjectId(),
+    producerId: new Types.ObjectId(),
+    items: [
+      {
+        productId: new Types.ObjectId(),
+        productName: { en: 'Sourdough loaf', ar: 'خبز الساوردو' },
+        quantity: 1,
+        unitPrice: 26,
+      },
+    ],
+    address: 'Olaya, Riyadh',
+    payment: 'mada',
+  })
+
+  await order.validate()
+
+  assert.equal(order.deliveryAt, undefined)
+  assert.equal(order.totalAmount, 26)
 })
 
 test('allows each forward order lifecycle transition', () => {

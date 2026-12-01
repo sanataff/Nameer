@@ -19,24 +19,40 @@ productsRouter.get(
   validate({ query: listProductsQuery }),
   async (req, res) => {
     const query = listProductsQuery.parse(req.query)
+
+    // Product.producerId stores the producer's User id, so browse must filter
+    // on the owner ids of approved producers rather than a product field.
+    const approvedProducers = await Producer.find({ status: 'approved' })
+      .select('ownerId city')
+      .lean()
+
+    const city = query.city?.toLowerCase()
+    const visibleProducerIds = approvedProducers.flatMap((producer) =>
+      producer.ownerId && (!city || producer.city.toLowerCase() === city)
+        ? [producer.ownerId]
+        : [],
+    )
+
     const filter: QueryFilter<ProductDocument> = {
-      isAvailable: true,
-      producerStatus: 'approved',
+      availability: 'available',
+      producerId: { $in: visibleProducerIds },
     }
 
-    if (query.q) filter.$text = { $search: query.q }
+    // The model has no text index, so search with a case-insensitive regex
+    // over both localized names and descriptions.
+    if (query.q) {
+      const pattern = new RegExp(
+        query.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        'i',
+      )
+      filter.$or = [
+        { 'name.en': pattern },
+        { 'name.ar': pattern },
+        { 'description.en': pattern },
+        { 'description.ar': pattern },
+      ]
+    }
     if (query.category) filter.category = query.category
-
-    if (query.city) {
-      const producers = await Producer.find({
-        status: 'approved',
-        city: new RegExp(`^${query.city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
-      })
-        .select('_id')
-        .lean()
-
-      filter.producerId = { $in: producers.map((producer) => producer._id) }
-    }
 
     const skip = (query.page - 1) * query.limit
     const [total, products] = await Promise.all([
@@ -56,7 +72,7 @@ productsRouter.get(
         category: product.category,
         price: product.price,
         quantity: product.quantity,
-        availability: product.isAvailable ? 'available' : 'unavailable',
+        availability: product.availability,
         updatedAt: product.updatedAt.toISOString(),
       })),
       meta: {
