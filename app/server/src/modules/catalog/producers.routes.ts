@@ -1,117 +1,155 @@
 import { Router } from 'express'
-import { validate } from '../../middleware/validate.js'
-import { Producer } from '../../models/Producer.js'
-import { listProducersQuery } from './list-query.js'
-import { requireRole, requireUser } from '../../middleware/auth.js'
-import { ApiError } from '../../lib/ApiError.js'
-import { producerProfileSchema } from '../auth/auth.schema.js'
 import { isValidObjectId } from 'mongoose'
+import { ApiError } from '../../lib/ApiError.js'
+import { requireRole, requireUser } from '../../middleware/auth.js'
+import { validate } from '../../middleware/validate.js'
+import { Producer, type ProducerDocument } from '../../models/Producer.js'
+import { listProducersQuery } from './list-query.js'
+import {
+  producerCatalogProfileSchema,
+  type ProducerCatalogProfileInput,
+} from './producers.schema.js'
 
-/**
- * TODO(F1.4): Add the producer-owned profile routes and the public detail route.
- *
- * Missing from the board contract:
- *   GET /api/v1/producers/me/profile   -> requireUser + requireRole('producer')
- *   PUT /api/v1/producers/me/profile   -> requireUser + requireRole('producer')
- *   GET /api/v1/producers/:producerId  -> public
- *
- * Hints:
- * - Register `/me/profile` BEFORE `/:producerId`. Express matches in order, so
- *   `/:producerId` would otherwise capture the literal "me" request.
- * - PUT needs a zod body schema. Reuse or export the producer fields from
- *   `modules/auth/auth.schema.ts` (`producerProfileSchema`) so onboarding and
- *   profile edits cannot drift apart; run it through the shared `validate`
- *   middleware.
- * - Scope writes by the authenticated owner, e.g.
- *   `Producer.findOneAndUpdate({ ownerId: req.user.id }, { $set: ... }, { new: true, runValidators: true })`.
- *   Return 404 `PRODUCER_PROFILE_NOT_FOUND` when the caller has no profile.
- * - Ignore client-supplied `status`, `rating`, `email`, and
- *   `verificationDocuments`. Keep new or edited profiles at `status: 'pending'`
- *   so approval still gates product listings.
- * - The public GET must use `.select(...)` with public fields only and expose
- *   `verified: producer.status === 'approved'`. Decide in S0.2 whether an
- *   unapproved profile returns 404 or returns with `verified: false`, then apply
- *   the same rule in `GET /producers` (today that list hides non-approved rows).
- * - Match the existing `{ data }` / `{ error }` response shapes and document
- *   the contract in `app/server/README.md`.
- */
-const toPublic = (p: any) => {
-  const { status, ...rest } = p.toObject ? p.toObject() : p
-  return { ...rest, verified: status === 'approved' }
+/** Fields safe to expose on public producer responses. */
+const publicSelect = 'name description city logoUrl rating status'
+
+function emptyLocalizedText() {
+  return { en: '', ar: '' }
 }
 
-const PUBLIC_FIELDS = 'name description location categories logoUrl rating status createdAt'
-export const producersRouter = Router()
-producersRouter.get(
-  '/me/profile',
-  requireUser, requireRole('producer'),
-
-  async(req,res, next) =>{
-    try{
-      const producer = await Producer.findOne({ownerId: req.user?.id})    
-      if(!producer){
-        return res.status(404).json({
-          error: { code: 'PRODUCER_PROFILE_NOT_FOUND', message: 'Producer profile not found' },
-        })
-      }
-      return res.json({data: producer})
-
-    }
-    catch(error){
-      next(error)
-    }
+function toPublicProfile(producer: ProducerDocument) {
+  return {
+    id: producer._id.toString(),
+    name: producer.name,
+    description: producer.description ?? emptyLocalizedText(),
+    city: producer.city,
+    ...(producer.logoUrl ? { logoUrl: producer.logoUrl } : {}),
+    rating: producer.rating,
+    verified: producer.status === 'approved',
   }
+}
 
-)
-producersRouter.put(
+/** The owner may also see the review status that public callers cannot. */
+function toOwnProfile(producer: ProducerDocument) {
+  return { ...toPublicProfile(producer), status: producer.status }
+}
+
+export const producersRouter = Router()
+
+/**
+ * Returns the signed-in producer's own profile.
+ *
+ * `requireUser` verifies the Clerk session and loads `req.user`;
+ * `requireRole('producer')` rejects other roles. Both are Express middleware,
+ * so they are passed to the router instead of being called inside the handler.
+ */
+producersRouter.get(
   '/me/profile',
   requireUser,
   requireRole('producer'),
-  validate({body : producerProfileSchema}), // adapt to validate({ body: schema }) if that's your signature
   async (req, res, next) => {
     try {
-      // Whitelist: strip anything the client shouldn't control.
-      const { status, rating, email, verificationDocuments, ownerId, ...fields } = req.body
+      const user = req.user
 
-      const producer = await Producer.findOneAndUpdate(
-        { ownerId: req.user.id },
-        { $set: { ...fields, status: 'pending' } }, // edits re-enter review
-        { new: true, runValidators: true },
-      )
+      if (!user) {
+        throw ApiError.unauthorized('Sign in required')
+      }
+
+      const producer = await Producer.findOne({ ownerId: user.id })
 
       if (!producer) {
-        return res.status(404).json({
-          error: { code: 'PRODUCER_PROFILE_NOT_FOUND', message: 'Producer profile not found' },
-        })
+        throw ApiError.notFound(
+          'Producer profile not found',
+          'PRODUCER_PROFILE_NOT_FOUND',
+        )
       }
-      return res.json({ data: producer })
-    } catch (err) {
-      next(err)
+
+      res.json({ data: toOwnProfile(producer) })
+    } catch (error) {
+      next(error)
     }
   },
 )
 
-// 2. Public detail
+/**
+ * Creates or updates the signed-in producer's catalog profile.
+ *
+ * The document is keyed by `ownerId`, so upserting keeps one profile per owner.
+ * Any edit re-enters review (`status: 'pending'`); approval is never taken from
+ * the request body.
+ */
+producersRouter.put(
+  '/me/profile',
+  requireUser,
+  requireRole('producer'),
+  validate({ body: producerCatalogProfileSchema }),
+  async (req, res, next) => {
+    try {
+      const user = req.user
+
+      if (!user) {
+        throw ApiError.unauthorized('Sign in required')
+      }
+
+      const fields = req.body as ProducerCatalogProfileInput
+
+      const producer = await Producer.findOneAndUpdate(
+        { ownerId: user.id },
+        {
+          $set: { ...fields, status: 'pending' },
+          $setOnInsert: { ownerId: user.id },
+        },
+        {
+          new: true,
+          runValidators: true,
+          upsert: true,
+          setDefaultsOnInsert: true,
+        },
+      )
+
+      if (!producer) {
+        throw new ApiError(
+          500,
+          'PRODUCER_PROFILE_UPDATE_FAILED',
+          'Producer profile could not be saved',
+        )
+      }
+
+      res.json({ data: toOwnProfile(producer) })
+    } catch (error) {
+      next(error)
+    }
+  },
+)
+
+/**
+ * Public producer detail. Only approved profiles are visible, matching
+ * `GET /producers`. Register this after `/me/profile` so "me" is not treated as
+ * a producer ID.
+ */
 producersRouter.get('/:producerId', async (req, res, next) => {
   try {
     const { producerId } = req.params
-    const notFound = () =>
-      res.status(404).json({
-        error: { code: 'PRODUCER_NOT_FOUND', message: 'Producer not found' },
-      })
 
-    if (!isValidObjectId(producerId)) return notFound() // avoid CastError -> 500
+    if (!isValidObjectId(producerId)) {
+      throw ApiError.notFound('Producer not found', 'PRODUCER_NOT_FOUND')
+    }
 
-    const producer = await Producer.findById(producerId).select(PUBLIC_FIELDS)
+    const producer = await Producer.findOne({
+      _id: producerId,
+      status: 'approved',
+    }).select(publicSelect)
 
-    // S0.2 decision: hide non-approved, same rule as GET /producers.
-    if (!producer || producer.status !== 'approved') return notFound()
+    if (!producer) {
+      throw ApiError.notFound('Producer not found', 'PRODUCER_NOT_FOUND')
+    }
 
-    return res.json({ data: toPublic(producer) })
-  } catch (err) {
-    next(err)
+    res.json({ data: toPublicProfile(producer) })
+  } catch (error) {
+    next(error)
   }
 })
+
 producersRouter.get(
   '/',
   validate({ query: listProducersQuery }),
@@ -133,7 +171,7 @@ producersRouter.get(
       data: producers.map((producer) => ({
         id: producer._id.toString(),
         name: producer.name,
-        description: producer.description,
+        description: producer.description ?? emptyLocalizedText(),
         city: producer.city,
         ...(producer.logoUrl ? { logoUrl: producer.logoUrl } : {}),
         rating: producer.rating,
