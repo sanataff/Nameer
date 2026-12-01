@@ -2,44 +2,27 @@ import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mong
 import { localizedTextSchema } from './LocalizedText.js'
 
 /**
- * TODO(F1.4): Link each producer profile to the account that owns it.
+ * Public catalog profile for a producer.
  *
- * Nothing currently connects a `Producer` to a `User`, so
- * `/producers/me/profile` has no safe way to scope reads and writes. Add a
- * unique owner reference, for example:
+ * `ownerId` links the profile to the User account that manages it. It is
+ * optional with a sparse unique index so demo fixtures and documents created
+ * before this link existed remain valid. Once every producer has an owner,
+ * change it to `required: true`.
  *
- *   ownerId: {
- *     type: Schema.Types.ObjectId,
- *     ref: 'User',
- *     required: true,
- *     unique: true,
- *     index: true,
- *   }
- *
- * Hints:
- * - `catalogProducerFixtures` and `seed-catalog.ts` must then provide an owner
- *   (or the field stays optional for demo fixtures; if optional, use
- *   `unique: true, sparse: true` so several unowned fixtures do not collide on
- *   the unique index). Document the chosen approach in `app/server/README.md`.
- * - Existing documents need a migration/backfill before the field can be
- *   required; until then, treat a missing owner as "no producer profile".
- * - Keep `email` and `verificationDocuments` private (`select: false`). The
- *   public route must select only name, description, city, logoUrl, rating and
- *   the approval flag; never return verification material.
- * - `status`, `rating`, and verification data are server/admin-owned. A profile
- *   edit must not let the client set them.
+ * `description` is optional because the current onboarding form does not
+ * collect it. The public routes return an empty localized text until the
+ * producer adds one through `PUT /api/v1/producers/me/profile`.
  */
 const producerSchema = new Schema(
   {
-
-     ownerId: {
- type: Schema.Types.ObjectId,
+    ownerId: {
+      type: Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
       unique: true,
-      index: true,   },
+      sparse: true,
+    },
     name: { type: localizedTextSchema, required: true },
-    description: { type: localizedTextSchema, required: true },
+    description: { type: localizedTextSchema },
     city: { type: String, required: true, trim: true, index: true },
     logoUrl: { type: String, trim: true },
     rating: { type: Number, min: 0, max: 5, default: 0 },
