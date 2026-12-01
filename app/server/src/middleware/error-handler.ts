@@ -24,6 +24,9 @@ export const notFound: RequestHandler = (req, _res, next) => {
  * frontend can handle failures generically, and stack traces never reach
  * production responses.
  */
+// Express only treats a handler as error middleware when it declares four
+// parameters, so `_next` must stay even though it is unused.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   const requestId = req.id || 'unknown'
 

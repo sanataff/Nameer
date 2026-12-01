@@ -43,13 +43,12 @@ const baseProfileSchema = z.object({
 })
 
 /**
- * TODO(F1.4): Reuse this shape for `PUT /api/v1/producers/me/profile`.
+ * Producer onboarding/business profile used by PATCH /api/v1/auth/profile.
  *
- * The producer profile is currently only validated here for onboarding /
- * `PATCH /auth/profile`. Export a shared update schema (or this schema) from a
- * module both routers can import so the profile route cannot accept fields the
- * onboarding flow rejects. Keep `status`, `rating`, and verification-document
- * ownership server-side.
+ * The public catalog profile (name, description, city, logoUrl) is a separate
+ * shape validated by `modules/catalog/producers.schema.ts`. Do not reuse this
+ * schema for `PUT /producers/me/profile`: most fields here are not part of the
+ * Producer document and would be silently dropped by Mongoose.
  */
 export const producerProfileSchema = baseProfileSchema.extend({
   authorizationType: z.string().trim().min(1).max(50),
