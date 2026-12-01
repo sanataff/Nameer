@@ -42,6 +42,14 @@ const baseProfileSchema = z.object({
   vatNumber: z.string().trim().max(30).optional().default(''),
 })
 
+/**
+ * Producer onboarding/business profile used by PATCH /api/v1/auth/profile.
+ *
+ * The public catalog profile (name, description, city, logoUrl) is a separate
+ * shape validated by `modules/catalog/producers.schema.ts`. Do not reuse this
+ * schema for `PUT /producers/me/profile`: most fields here are not part of the
+ * Producer document and would be silently dropped by Mongoose.
+ */
 export const producerProfileSchema = baseProfileSchema.extend({
   authorizationType: z.string().trim().min(1).max(50),
   authorizationNumber: z.string().trim().min(1).max(80),

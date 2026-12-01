@@ -1,4 +1,5 @@
 import { ApiError } from '../../lib/ApiError.js'
+import { Producer } from '../../models/Producer.js'
 import { User, type UserDocument } from '../../models/User.js'
 import type { CompleteProfileInput, PublicRole } from './auth.schema.js'
 
@@ -95,6 +96,23 @@ export async function completeProfile(
   user.profile = input.profile
   user.profileCompleted = true
   await user.save()
+
+  // Mirror onboarding details into the public catalog profile. `user.profile`
+  // keeps the full registration/verification data; the Producer document is
+  // the public projection. Saving the user first avoids leaving an orphan
+  // Producer if the profile itself fails validation.
+  if (input.role === 'producer') {
+    const { businessName, city } = input.profile
+
+    await Producer.findOneAndUpdate(
+      { ownerId: user._id },
+      {
+        $set: { name: { en: businessName, ar: businessName }, city },
+        $setOnInsert: { ownerId: user._id, status: 'pending' },
+      },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+    )
+  }
 
   return user
 }
