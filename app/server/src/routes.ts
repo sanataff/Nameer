@@ -4,6 +4,8 @@ import { productsRouter } from './modules/catalog/products.routes.js'
 import { producersRouter } from './modules/catalog/producers.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { productRouter } from './modules/products/product.routes.js'
+import { usersRouter } from './modules/users/users.routes.js'
+import { ordersRouter } from './modules/orders/orders.routes.js'
 
 /**
  * The single place where feature routers are mounted.
@@ -22,4 +24,5 @@ v1.use('/products', productsRouter)
 v1.use('/producers', producersRouter)
 v1.use('/auth', authRouter)
 v1.use('/users', usersRouter)
+v1.use('/orders', ordersRouter)
 apiRouter.use('/v1', v1)
