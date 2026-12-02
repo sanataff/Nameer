@@ -94,7 +94,7 @@ export async function loadProducerDashboard(userId: string, now = new Date()) {
   const amountsByDate = new Map(totals?.daily.map(({ _id, amount }) => [_id, amount]))
 
   return {
-    businessName: profile ? { en: profile.name.en, ar: profile.name.ar } : null,
+    businessName: profile?.name ? { en: profile.name.en, ar: profile.name.ar } : null,
     currency: 'SAR',
     reportingPeriod: { timeZone, start: dates.monthStart.toISOString(), end: now.toISOString() },
     monthlyRevenue,
@@ -189,11 +189,18 @@ export async function loadAdminDashboard() {
         .select('_id cafeId status totalAmount createdAt').sort(newestFirst).limit(recentLimit).lean(),
     ])
 
+  const cafeNames = new Map(
+    stores.filter(({ role }) => role === 'cafe')
+      .map(({ _id, profile }) => [_id.toHexString(), businessDisplayName(profile)]),
+  )
   const cafeIds = [...new Set(orders.map(({ cafeId }) => cafeId.toHexString()))]
+    .filter((id) => !cafeNames.has(id))
   const cafes = cafeIds.length
     ? await User.find({ _id: { $in: cafeIds }, role: 'cafe' }).select('_id profile.businessName').lean()
     : []
-  const cafeNames = new Map(cafes.map(({ _id, profile }) => [_id.toHexString(), businessDisplayName(profile)]))
+  for (const { _id, profile } of cafes) {
+    cafeNames.set(_id.toHexString(), businessDisplayName(profile))
+  }
   const accountCounts = new Map(accountGroups.map(({ _id, count }) => [_id, count]))
   const orderCounts = new Map(orderGroups.map(({ _id, count }) => [_id, count]))
 

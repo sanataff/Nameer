@@ -290,7 +290,7 @@ returns `200 OK` with `{ data }` and `Cache-Control: no-store`. All order and
 product queries use the User ID from authentication.
 
 - `businessName` is the producer catalog's localized name (`en` and `ar`),
-  or `null` when there is no catalog profile.
+  or `null` when the catalog profile or its name is missing.
 - `currency` is `SAR`, the assumed currency for all stored order amounts.
 - `reportingPeriod` gives the current month-to-date UTC instants `start` and
   `end` and the `Asia/Riyadh` time zone. The start is inclusive and the

@@ -11,7 +11,7 @@ import { loadProducerDashboard } from './dashboards.service.js'
 
 const producerId = new Types.ObjectId()
 
-function mockCatalog(t: TestContext, hasData: boolean) {
+function mockCatalog(t: TestContext, hasData: boolean, profileWithoutName = false) {
   const name = { en: 'Example', ar: 'Example' }
   const _id = new Types.ObjectId()
   const product = {
@@ -24,6 +24,7 @@ function mockCatalog(t: TestContext, hasData: boolean) {
   })
   t.mock.method(profileQuery, 'exec', async () => {
     assert.deepEqual(profileQuery.projection(), { 'name.en': 1, 'name.ar': 1 })
+    if (profileWithoutName) return {}
     return hasData ? { name, email: 'private@example.test' } : null
   })
   const productsQuery = Product.find()
@@ -110,6 +111,28 @@ test('clamps a short previous month and returns valid empty dashboard data', asy
   assert.equal(data.monthlyTarget, null)
   assert.deepEqual(data.recentProducts, [])
   assert.deepEqual(data.salesByDay.map(({ amount }) => amount), Array(7).fill(0))
+})
+
+test('starts a new Riyadh reporting year at local midnight and handles a missing catalog name', async (t) => {
+  mockCatalog(t, false, true)
+  const now = new Date('2026-12-31T21:00:00Z')
+  t.mock.method(Order, 'aggregate', async (pipeline: Array<{ $match?: { $or: unknown[] } }>) => {
+    assert.deepEqual(pipeline[0].$match?.$or, [
+      { completedAt: { $gte: now, $lt: now } },
+      { completedAt: { $gte: new Date('2026-11-30T21:00:00Z'), $lt: new Date('2026-11-30T21:00:00Z') } },
+      { completedAt: { $gte: new Date('2026-12-25T21:00:00Z'), $lt: now } },
+    ])
+    return [{ current: [], previous: [], daily: [{ _id: '2026-12-31', amount: 20 }] }]
+  })
+
+  const data = await loadProducerDashboard(producerId.toHexString(), now)
+  assert.equal(data.businessName, null)
+  assert.equal(data.monthlyRevenue, 0)
+  assert.equal(data.revenueChangePercent, null)
+  assert.deepEqual(data.salesByDay.slice(-2), [
+    { date: '2026-12-31', amount: 20 },
+    { date: '2027-01-01', amount: 0 },
+  ])
 })
 
 test('requires an authenticated producer and serves the dashboard without caching', async (t) => {

@@ -10,8 +10,11 @@ import { loadAdminDashboard } from './dashboards.service.js'
 
 test('summarizes platform records and exposes only the fields needed for recent rows', async (t) => {
   const cafeId = new Types.ObjectId()
+  const missingCafeId = new Types.ObjectId()
   const orderId = new Types.ObjectId()
+  const olderOrderId = new Types.ObjectId()
   const createdAt = new Date('2026-12-02T10:00:00Z')
+  const olderDate = new Date('2026-12-01T10:00:00Z')
   t.mock.method(User, 'aggregate', async (pipeline: unknown) => {
     assert.deepEqual(pipeline, [{ $group: { _id: '$status', count: { $sum: 1 } } }])
     return [{ _id: 'active', count: 8 }, { _id: 'suspended', count: 2 }]
@@ -32,8 +35,9 @@ test('summarizes platform records and exposes only the fields needed for recent 
     const query = userFind(filter)
     t.mock.method(query, 'exec', async () => {
       if (filter.role === 'cafe') {
-        assert.deepEqual(filter, { role: 'cafe', _id: { $in: [cafeId.toHexString()] } })
+        assert.deepEqual(filter, { role: 'cafe', _id: { $in: [missingCafeId.toHexString()] } })
         assert.deepEqual(query.projection(), { _id: 1, 'profile.businessName': 1 })
+        return []
       } else {
         assert.deepEqual(filter, { role: { $in: ['producer', 'cafe'] } })
         assert.deepEqual(query.getOptions(), { sort: { createdAt: -1, _id: -1 }, limit: 5 })
@@ -49,7 +53,10 @@ test('summarizes platform records and exposes only the fields needed for recent 
   t.mock.method(ordersQuery, 'exec', async () => {
     assert.deepEqual(ordersQuery.getOptions(), { sort: { createdAt: -1, _id: -1 }, limit: 5 })
     assert.deepEqual(ordersQuery.projection(), { _id: 1, cafeId: 1, status: 1, totalAmount: 1, createdAt: 1 })
-    return [{ _id: orderId, cafeId, createdAt, status: 'completed', totalAmount: 120, payment: 'cash', address: 'private' }]
+    return [
+      { _id: orderId, cafeId, createdAt, status: 'completed', totalAmount: 120, payment: 'cash', address: 'private' },
+      { _id: olderOrderId, cafeId: missingCafeId, createdAt: olderDate, status: 'rejected', totalAmount: 40 },
+    ]
   })
 
   assert.deepEqual(await loadAdminDashboard(), {
@@ -62,7 +69,10 @@ test('summarizes platform records and exposes only the fields needed for recent 
     accountCountsByStatus: { active: 8, suspended: 2 },
     orderCountsByStatus: { placed: 0, accepted: 0, preparing: 0, ready: 0, completed: 3, rejected: 2, cancelled: 0 },
     recentStores: [{ id: cafeId.toHexString(), businessName: 'Example Café', role: 'cafe', status: 'active', createdAt: createdAt.toISOString() }],
-    recentOrders: [{ id: orderId.toHexString(), cafeName: 'Example Café', status: 'completed', totalAmount: 120, createdAt: createdAt.toISOString() }],
+    recentOrders: [
+      { id: orderId.toHexString(), cafeName: 'Example Café', status: 'completed', totalAmount: 120, createdAt: createdAt.toISOString() },
+      { id: olderOrderId.toHexString(), cafeName: null, status: 'rejected', totalAmount: 40, createdAt: olderDate.toISOString() },
+    ],
   })
   assert.deepEqual(producerCounts.mock.calls.map(({ arguments: args }) => args[0]), [
     { status: 'approved', ownerId: { $ne: null } },
