@@ -71,7 +71,10 @@ test('rejects partial submissions, client-assigned review data, and invalid save
     assert.equal(submitVerificationBodySchema.safeParse(input).success, false)
   }
   const update = t.mock.method(Producer, 'findOneAndUpdate', () => assert.fail('Invalid data must not reach the database'))
-  await assert.rejects(submitVerification({ ...user, profile: {} }), { name: 'ZodError' })
+await assert.rejects(submitVerification({ ...user, profile: {} }), {
+  statusCode: 400,
+  code: 'INCOMPLETE_VERIFICATION_DETAILS',
+})
   assert.equal(update.mock.callCount(), 0)
 })
 
