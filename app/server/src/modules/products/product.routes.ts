@@ -11,6 +11,8 @@ import {
   getProductHandler,
   updateProductHandler,
 } from './product.controller.js'
+import { getProductReviewsHandler } from '../reviews/reviews.controller.js'
+import { listProductReviewsQuerySchema } from '../reviews/reviews.schema.js'
 import {
   createProductSchema,
   productIdParamSchema,
@@ -25,6 +27,16 @@ productRouter.post(
   requireRole('producer'),
   validate({ body: createProductSchema }),
   createProductHandler,
+)
+
+productRouter.get(
+  '/:productId/reviews',
+  optionalUser,
+  validate({
+    params: productIdParamSchema,
+    query: listProductReviewsQuerySchema,
+  }),
+  getProductReviewsHandler,
 )
 
 productRouter.get(

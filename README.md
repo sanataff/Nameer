@@ -278,7 +278,8 @@ contains the café author, the order's product references, an overall 1–5
 rating, an optional comment, and timestamps. Only the owning café can review a
 completed order through `POST /api/v1/orders/:orderId/review`; see the
 [backend order review contract](./app/server/README.md#order-reviews) for
-request/response examples and PowerShell testing.
+request/response examples, paginated product review retrieval at
+`GET /api/v1/products/:productId/reviews`, and PowerShell testing.
 
 ## Project structure
 

@@ -2,7 +2,9 @@ import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
 import { Order } from '../../models/Order.js'
 import { Review, type ReviewDocument } from '../../models/Review.js'
+import { getVisibleProduct, type ProductRequestUser } from '../products/product.service.js'
 import type { CreateReviewInput } from './reviews.schema.js'
+import type { ListProductReviewsQuery } from './reviews.schema.js'
 
 type ReviewUser = NonNullable<Express.Request['user']>
 
@@ -25,6 +27,41 @@ function serializeReview(review: ReviewDocument) {
     comment: review.comment ?? null,
     createdAt: review.createdAt.toISOString(),
     updatedAt: review.updatedAt.toISOString(),
+  }
+}
+
+export async function listProductReviews(
+  productId: string,
+  query: ListProductReviewsQuery,
+  viewer?: ProductRequestUser,
+) {
+  const product = await getVisibleProduct(productId, viewer)
+  const filter = { productIds: product._id }
+  const skip = (query.page - 1) * query.limit
+  const [total, reviews] = await Promise.all([
+    Review.countDocuments(filter),
+    Review.find(filter)
+      .select('_id cafeId rating comment createdAt')
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(query.limit)
+      .lean(),
+  ])
+
+  return {
+    data: reviews.map((review) => ({
+      id: String(review._id),
+      cafeId: String(review.cafeId),
+      rating: review.rating,
+      comment: review.comment ?? null,
+      createdAt: review.createdAt.toISOString(),
+    })),
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
   }
 }
 
