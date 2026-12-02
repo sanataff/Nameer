@@ -1,8 +1,9 @@
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
-import { Order, type OrderStatus } from '../../models/Order.js'
+import { Order, orderStatuses, type OrderStatus } from '../../models/Order.js'
 import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
+import { ACCOUNT_STATUSES, User, type AccountStatus } from '../../models/User.js'
 
 const timeZone = 'Asia/Riyadh'
 const riyadhOffset = 3 * 60 * 60 * 1000
@@ -154,5 +155,63 @@ export async function loadCafeDashboard(userId: string) {
     activeOrderCount,
     recentActiveOrders: activeOrders.map(summarizeOrder),
     recentPastOrders: pastOrders.map(summarizeOrder),
+  }
+}
+
+function businessDisplayName(profile: unknown): string | null {
+  if (typeof profile !== 'object' || !profile || !('businessName' in profile)) return null
+  return typeof profile.businessName === 'string' ? profile.businessName.trim() || null : null
+}
+
+export async function loadAdminDashboard() {
+  const recentLimit = 5
+  const newestFirst = { createdAt: -1, _id: -1 } as const
+  const [accountGroups, orderGroups, approvedProducers, pendingVerificationApplications, stores, orders] =
+    await Promise.all([
+      User.aggregate<{ _id: AccountStatus; count: number }>([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Order.aggregate<{ _id: OrderStatus; count: number; completedValue: number }>([
+        { $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+          completedValue: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, '$totalAmount', 0] } },
+        } },
+      ]),
+      Producer.countDocuments({ status: 'approved', ownerId: { $ne: null } }),
+      Producer.countDocuments({
+        'verificationApplication._id': { $exists: true },
+        'verificationApplication.status': 'pending',
+      }),
+      User.find({ role: { $in: ['producer', 'cafe'] } })
+        .select('_id role status createdAt profile.businessName').sort(newestFirst).limit(recentLimit).lean(),
+      Order.find()
+        .select('_id cafeId status totalAmount createdAt').sort(newestFirst).limit(recentLimit).lean(),
+    ])
+
+  const cafeIds = [...new Set(orders.map(({ cafeId }) => cafeId.toHexString()))]
+  const cafes = cafeIds.length
+    ? await User.find({ _id: { $in: cafeIds }, role: 'cafe' }).select('_id profile.businessName').lean()
+    : []
+  const cafeNames = new Map(cafes.map(({ _id, profile }) => [_id.toHexString(), businessDisplayName(profile)]))
+  const accountCounts = new Map(accountGroups.map(({ _id, count }) => [_id, count]))
+  const orderCounts = new Map(orderGroups.map(({ _id, count }) => [_id, count]))
+
+  return {
+    currency: 'SAR',
+    totalAccounts: accountGroups.reduce((total, { count }) => total + count, 0),
+    approvedProducers,
+    pendingVerificationApplications,
+    totalOrders: orderGroups.reduce((total, { count }) => total + count, 0),
+    completedOrderValue: orderGroups.find(({ _id }) => _id === 'completed')?.completedValue ?? 0,
+    accountCountsByStatus: Object.fromEntries(ACCOUNT_STATUSES.map((status) => [status, accountCounts.get(status) ?? 0])),
+    orderCountsByStatus: Object.fromEntries(orderStatuses.map((status) => [status, orderCounts.get(status) ?? 0])),
+    recentStores: stores.map(({ _id, profile, role, status, createdAt }) => ({
+      id: _id.toHexString(), businessName: businessDisplayName(profile), role, status, createdAt: createdAt.toISOString(),
+    })),
+    recentOrders: orders.map(({ _id, cafeId, status, totalAmount, createdAt }) => ({
+      id: _id.toHexString(), cafeName: cafeNames.get(cafeId.toHexString()) ?? null,
+      status, totalAmount, createdAt: createdAt.toISOString(),
+    })),
   }
 }
