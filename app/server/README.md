@@ -130,6 +130,19 @@ ISO timestamp for read items. For a user with no notifications, the API returns
 A page beyond the last page also returns an empty `data` array while preserving
 the recipient's totals. Authentication errors use the shared API error envelope.
 
+### Mark one notification as read
+
+`PATCH /api/v1/notifications/:notificationId/read` uses the same authentication
+as the list endpoint and accepts no required body. It sets `readAt` for a
+notification owned by the signed-in user and returns `200 OK` with
+`{ "data": { ... } }` containing the same notification fields as a list item.
+Repeating the request returns the original read timestamp. Successful responses
+use `Cache-Control: no-store`.
+
+- `400 VALIDATION_ERROR` for a malformed MongoDB ObjectId.
+- `404 NOTIFICATION_NOT_FOUND` for a missing notification or one owned by
+  another user.
+
 ## Current user
 
 `GET /api/v1/users/me` reads the signed-in user's account. `PATCH
