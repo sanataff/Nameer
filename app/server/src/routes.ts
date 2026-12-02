@@ -15,6 +15,10 @@ import { usersRouter } from './modules/users/users.routes.js'
  * so this file controls the real public URLs. Adding a feature should mean
  * editing this file and nothing inside app.ts.
  */
+// TODO(F1.4): The producer profile endpoints live in `producersRouter`, which is
+// already mounted at `/api/v1/producers` below — no new mount is needed here.
+// Inside that router, register `/me/profile` before `/:producerId` so Express
+// does not treat the literal "me" as a producer ID.
 export const apiRouter = Router()
 
 const v1 = Router()

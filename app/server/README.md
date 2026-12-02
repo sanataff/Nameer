@@ -41,6 +41,31 @@ curl 'http://localhost:4000/api/v1/products?q=sourdough&category=bakery&city=Riy
 curl 'http://localhost:4000/api/v1/producers?page=1&limit=12'
 ```
 
+## Producer profile endpoints
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/producers/me/profile` | Signed in, `producer` role | Return the caller's catalog profile plus review status |
+| `PUT /api/v1/producers/me/profile` | Signed in, `producer` role | Create or replace the caller's catalog profile; edits re-enter review |
+| `GET /api/v1/producers/:producerId` | Public | Return one approved producer; pending/rejected profiles return 404 |
+
+`PUT` body:
+
+```json
+{
+  "name": { "en": "Layla Bakery", "ar": "مخبز ليلى" },
+  "description": { "en": "Daily bread and pastries", "ar": "خبز ومعجنات يومية" },
+  "city": "Riyadh",
+  "logoUrl": "https://example.com/logo.png"
+}
+```
+
+`ownerId` links a Producer to its User. It is optional with a sparse unique
+index so existing demo fixtures remain valid; after changing the index, run
+`Producer.syncIndexes()` or drop the old `ownerId_1` index once locally.
+`PATCH /api/v1/auth/profile` mirrors the producer's business name and city into
+the Producer document so new producers appear in the catalog.
+
 ## Order model and status lifecycle
 
 The order model snapshots each product name and unit price, stores the café and
