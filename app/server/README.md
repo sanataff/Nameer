@@ -66,26 +66,86 @@ index so existing demo fixtures remain valid; after changing the index, run
 `PATCH /api/v1/auth/profile` mirrors the producer's business name and city into
 the Producer document so new producers appear in the catalog.
 
-## Order model and status lifecycle
+## Producer profile endpoints
 
-The order model snapshots each product name and unit price, stores the café and
-producer IDs, delivery time, localized note, and calculated total. Order status
-starts as `placed`. Allowed transitions are:
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/producers/me/profile` | Signed in, `producer` role | Return the caller's catalog profile plus review status |
+| `PUT /api/v1/producers/me/profile` | Signed in, `producer` role | Create or replace the caller's catalog profile; edits re-enter review |
+| `GET /api/v1/producers/:producerId` | Public | Return one approved producer; pending/rejected profiles return 404 |
+
+`PUT` body:
+
+```json
+{
+  "name": { "en": "Layla Bakery", "ar": "مخبز ليلى" },
+  "description": { "en": "Daily bread and pastries", "ar": "خبز ومعجنات يومية" },
+  "city": "Riyadh",
+  "logoUrl": "https://example.com/logo.png"
+}
+```
+
+`ownerId` links a Producer to its User. It is optional with a sparse unique
+index so existing demo fixtures remain valid; after changing the index, run
+`Producer.syncIndexes()` or drop the old `ownerId_1` index once locally.
+`PATCH /api/v1/auth/profile` mirrors the producer's business name and city into
+the Producer document so new producers appear in the catalog.
+
+## Orders
+
+All order endpoints require a signed-in active account. Only cafés can place
+orders. Cafés and producers can list or retrieve orders where they are a
+participant; another participant's order is returned as `404 ORDER_NOT_FOUND`.
+Administrators do not have order access.
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `POST` | `/api/v1/orders` | Café |
+| `GET` | `/api/v1/orders` | Café or producer; own orders only |
+| `GET` | `/api/v1/orders/:orderId` | Café or producer participant |
+| `PATCH` | `/api/v1/orders/:orderId/status` | Producer participant; café may cancel while placed |
+
+`POST /api/v1/orders` accepts one producer per order. All products must exist,
+be available, have sufficient listed quantity, and belong to an approved
+producer. The server snapshots each product's localized name and current unit
+price; the client cannot supply prices, totals, participant IDs, or status.
+Product quantities are validated but are not reserved or decremented.
+
+The order stores the café's user id and the producer's **user** id (the same id
+`Product.producerId` holds); the producer's catalog profile is linked to that
+account through `Producer.ownerId`.
+
+```json
+{
+  "items": [{ "productId": "66b000000000000000000001", "quantity": 2 }],
+  "address": "Olaya, Riyadh",
+  "payment": "cash"
+}
+```
+
+`address` (1–300 characters) and `payment` (`mada` or `cash`) are required and
+match the checkout screen. `deliveryAt` (ISO 8601) and `note` (`{ en, ar }`)
+are optional because the current checkout form does not collect them.
+
+Orders start as `placed`; transitions are enforced atomically:
 
 ```text
 placed -> accepted | rejected | cancelled
 accepted -> preparing -> ready -> completed
 ```
 
-Rejected, cancelled, and completed orders are terminal. Cancellation is allowed
-only while placed. `transitionOrderStatus` applies a transition atomically and
-returns a conflict if the requested transition is invalid or the order changed
-concurrently.
+Only the producer may accept, reject, prepare, mark ready, or complete. Only the
+café may cancel, and only while the order is placed. Rejected, cancelled, and
+completed orders are terminal. Invalid transitions return `409
+INVALID_ORDER_TRANSITION`; concurrent status changes return `409
+ORDER_STATUS_CONFLICT`.
 
-This adds the model and service only; order HTTP routes and authentication are
-not implemented yet.
+`GET /api/v1/orders` returns `{ "data": [], "meta": { "page": 1, "limit": 12,
+"total": 0, "totalPages": 0 } }`. `page` defaults to `1`; `limit` defaults to
+`12` and is capped at `50`.
 
-Run the state-machine tests with `npm run test:orders`.
+Run the order schema, access-control, and state-machine tests with
+`npm run test:orders`.
 
 ## Current user
 
