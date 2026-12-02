@@ -1,3 +1,4 @@
+import { Types } from 'mongoose'
 import { z } from 'zod'
 
 export const listNotificationsQuerySchema = z.strictObject({
@@ -6,3 +7,9 @@ export const listNotificationsQuerySchema = z.strictObject({
 })
 
 export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>
+
+export const notificationIdParamSchema = z.strictObject({
+  notificationId: z.string().refine(Types.ObjectId.isValid, {
+    message: 'Must be a valid MongoDB ObjectId',
+  }),
+})
