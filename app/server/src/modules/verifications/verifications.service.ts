@@ -177,8 +177,21 @@ export async function submitVerification(
   }
 
   const ownerId = new Types.ObjectId(user.id)
-  const snapshot = details ?? producerVerificationDetailsSchema.parse(user.profile)
-  const application = {
+let snapshot = details
+
+if (snapshot == null) {
+  const result = producerVerificationDetailsSchema.safeParse(user.profile)
+
+  if (!result.success) {
+    throw ApiError.badRequest(
+      'Please complete your onboarding profile or provide all required verification details.',
+      'INCOMPLETE_VERIFICATION_DETAILS'
+    )
+  }
+
+  snapshot = result.data
+}
+    const application = {
     _id: new Types.ObjectId(),
     status: 'pending' as const,
     submittedAt: new Date(),
