@@ -94,9 +94,10 @@ application.
 `Producer.status` is the intended listing eligibility field and is separate
 from `User.status`, which controls account access. This storage step leaves
 the existing eligibility checks and catalog profile edit behavior in place.
-Before enabling decisions, reconcile the catalog edit's reset to
-`pending` with the current application state and update product eligibility
-to use `Producer.status`.
+The review endpoint updates both statuses on the producer document together.
+The catalog edit's reset to `pending` can still make those statuses diverge
+afterward, and product write eligibility still uses `User.profile.approvalStatus`.
+These are follow-up eligibility changes.
 
 ### List verification applications
 
@@ -152,6 +153,39 @@ details and internal storage fields are excluded.
 - `403` for a non-admin or suspended account.
 - `404 VERIFICATION_APPLICATION_NOT_FOUND` for an unknown application ID,
   including an ID replaced by resubmission.
+
+### Review a verification application
+
+`PATCH /api/v1/admin/verifications/:applicationId` requires an active admin
+account. Submit `{ "status": "approved", "reason": "Documents verified" }`
+or use `"rejected"` for a rejection. A trimmed reason of 1–1,000 characters is
+required for either decision. The server assigns the reviewer and timestamp.
+
+Only a pending application can be reviewed. A single conditional update sets
+the application status, producer catalog status, and review metadata together.
+The producer's account status and the submitted snapshot are preserved.
+Successful responses return `200 OK` with `Cache-Control: no-store`:
+
+```json
+{
+  "data": {
+    "id": "674ce1fcb75184e81042ab11",
+    "status": "approved",
+    "review": {
+      "reviewerId": "674ce1fcb75184e81042ab12",
+      "reviewedAt": "2026-12-02T11:00:00.000Z",
+      "reason": "Documents verified"
+    }
+  }
+}
+```
+
+- `400 VALIDATION_ERROR` for an invalid ID, decision, reason, or unknown field.
+- `401` for missing authentication or a missing local account.
+- `403` for a non-admin or suspended account.
+- `404 VERIFICATION_APPLICATION_NOT_FOUND` for an unknown application ID.
+- `409 VERIFICATION_REVIEW_CONFLICT` when the current application has already
+  been reviewed, including when another review won a concurrent decision.
 
 ## Orders
 

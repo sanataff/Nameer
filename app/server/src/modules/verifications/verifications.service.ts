@@ -4,7 +4,42 @@ import { Producer } from '../../models/Producer.js'
 import type { ProducerVerification } from '../../models/ProducerVerification.js'
 import { producerVerificationDetailsSchema } from '../auth/auth.schema.js'
 import type { z } from 'zod'
-import type { ListVerificationsQuery, submitVerificationSchema } from './verifications.schema.js'
+import type { ListVerificationsQuery, ReviewVerificationInput, submitVerificationSchema } from './verifications.schema.js'
+
+export async function reviewVerification(applicationId: string, adminId: string, { status, reason }: ReviewVerificationInput) {
+  if (!Types.ObjectId.isValid(adminId)) {
+    throw ApiError.badRequest('user_id is invalid', 'INVALID_USER_ID')
+  }
+
+  const id = new Types.ObjectId(applicationId)
+  const reviewerId = new Types.ObjectId(adminId)
+  const reviewedAt = new Date()
+  const applicationFilter = { 'verificationApplication._id': id }
+  const updated = await Producer.findOneAndUpdate(
+    { ...applicationFilter, 'verificationApplication.status': 'pending' },
+    {
+      $set: {
+        status,
+        'verificationApplication.status': status,
+        'verificationApplication.review': { reviewerId, reviewedAt, reason },
+      },
+    },
+    { returnDocument: 'after', runValidators: true, projection: { _id: 1 } },
+  )
+
+  if (!updated) {
+    if (!await Producer.exists(applicationFilter)) {
+      throw ApiError.notFound('Verification application not found', 'VERIFICATION_APPLICATION_NOT_FOUND')
+    }
+    throw ApiError.conflict('Verification application already reviewed', 'VERIFICATION_REVIEW_CONFLICT')
+  }
+
+  return {
+    id: id.toHexString(),
+    status,
+    review: { reviewerId: reviewerId.toHexString(), reviewedAt: reviewedAt.toISOString(), reason },
+  }
+}
 
 interface VerificationListRow {
   _id: Types.ObjectId

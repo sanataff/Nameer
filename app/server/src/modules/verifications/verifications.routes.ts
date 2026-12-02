@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import { requireRole, requireUser } from '../../middleware/auth.js'
 import { validate } from '../../middleware/validate.js'
-import { getVerificationDetail, getVerifications, postVerification } from './verifications.controller.js'
+import { getVerificationDetail, getVerifications, patchVerification, postVerification } from './verifications.controller.js'
 import {
   listVerificationsQuerySchema,
+  reviewVerificationSchema,
   submitVerificationBodySchema,
   verificationApplicationIdParamSchema,
 } from './verifications.schema.js'
@@ -25,6 +26,14 @@ adminVerificationsRouter.get(
   requireRole('admin'),
   validate({ params: verificationApplicationIdParamSchema }),
   getVerificationDetail,
+)
+
+adminVerificationsRouter.patch(
+  '/:applicationId',
+  requireUser,
+  requireRole('admin'),
+  validate({ params: verificationApplicationIdParamSchema, body: reviewVerificationSchema }),
+  patchVerification,
 )
 
 producerVerificationRouter.post(

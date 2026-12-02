@@ -1,7 +1,18 @@
 import type { RequestHandler } from 'express'
 import { ApiError } from '../../lib/ApiError.js'
-import type { ListVerificationsQuery } from './verifications.schema.js'
-import { getVerification, listVerifications, submitVerification } from './verifications.service.js'
+import type { ListVerificationsQuery, ReviewVerificationInput } from './verifications.schema.js'
+import { getVerification, listVerifications, reviewVerification, submitVerification } from './verifications.service.js'
+
+export const patchVerification: RequestHandler<{ applicationId: string }, unknown, ReviewVerificationInput> = async (req, res, next) => {
+  try {
+    if (!req.user) throw ApiError.unauthorized()
+
+    const data = await reviewVerification(req.params.applicationId, req.user.id, req.body)
+    res.set('Cache-Control', 'no-store').json({ data })
+  } catch (error) {
+    next(error)
+  }
+}
 
 export const getVerificationDetail: RequestHandler<{ applicationId: string }> = async (req, res, next) => {
   try {

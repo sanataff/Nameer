@@ -27,3 +27,5 @@ export const reviewVerificationSchema = z.strictObject({
   status: z.enum(verificationDecisions),
   reason: z.string().trim().min(1).max(verificationReasonMaxLength),
 })
+
+export type ReviewVerificationInput = z.infer<typeof reviewVerificationSchema>
