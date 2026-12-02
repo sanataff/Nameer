@@ -6,6 +6,9 @@ import { authRouter } from './modules/auth/auth.routes.js'
 import { productRouter } from './modules/products/product.routes.js'
 import { usersRouter } from './modules/users/users.routes.js'
 import { ordersRouter } from './modules/orders/orders.routes.js'
+import { notificationsRouter } from './modules/notifications/notifications.routes.js'
+import { adminVerificationsRouter } from './modules/verifications/verifications.routes.js'
+import { dashboardsRouter } from './modules/dashboards/dashboards.routes.js'
 
 /**
  * The single place where feature routers are mounted.
@@ -30,4 +33,7 @@ v1.use('/producers', producersRouter)
 v1.use('/auth', authRouter)
 v1.use('/users', usersRouter)
 v1.use('/orders', ordersRouter)
+v1.use('/notifications', notificationsRouter)
+v1.use('/admin/verifications', adminVerificationsRouter)
+v1.use('/dashboards', dashboardsRouter)
 apiRouter.use('/v1', v1)

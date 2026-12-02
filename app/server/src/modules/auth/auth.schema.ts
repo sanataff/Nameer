@@ -42,15 +42,7 @@ const baseProfileSchema = z.object({
   vatNumber: z.string().trim().max(30).optional().default(''),
 })
 
-/**
- * Producer onboarding/business profile used by PATCH /api/v1/auth/profile.
- *
- * The public catalog profile (name, description, city, logoUrl) is a separate
- * shape validated by `modules/catalog/producers.schema.ts`. Do not reuse this
- * schema for `PUT /producers/me/profile`: most fields here are not part of the
- * Producer document and would be silently dropped by Mongoose.
- */
-export const producerProfileSchema = baseProfileSchema.extend({
+export const producerVerificationDetailsSchema = z.object({
   authorizationType: z.string().trim().min(1).max(50),
   authorizationNumber: z.string().trim().min(1).max(80),
   authorizationExpiry: z.string().trim().min(1).max(30),
@@ -59,6 +51,16 @@ export const producerProfileSchema = baseProfileSchema.extend({
   healthCertificateExpiry: z.string().trim().min(1).max(30),
   healthCertificateDocument: documentSchema,
 })
+
+/**
+ * Producer onboarding/business profile used by PATCH /api/v1/auth/profile.
+ *
+ * The public catalog profile (name, description, city, logoUrl) is a separate
+ * shape validated by `modules/catalog/producers.schema.ts`. Do not reuse this
+ * schema for `PUT /producers/me/profile`: most fields here are not part of the
+ * Producer document and would be silently dropped by Mongoose.
+ */
+export const producerProfileSchema = baseProfileSchema.extend(producerVerificationDetailsSchema.shape)
 
 export const cafeProfileSchema = baseProfileSchema.extend({
   registeredBusinessName: z.string().trim().min(2).max(120),

@@ -3,10 +3,24 @@ import { ApiError } from '../../lib/ApiError.js'
 import { Order, type OrderDocument, type OrderStatus } from '../../models/Order.js'
 import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
+import { createNotification } from '../notifications/notifications.service.js'
 import type { CreateOrderInput, ListOrdersQuery } from './orders.schema.js'
 import { assertOrderStatusTransition } from './order-status.js'
 
 type OrderUser = NonNullable<Express.Request['user']>
+
+async function notifyOrderEvent(order: OrderDocument) {
+  const { _id: orderId, status } = order
+  const eventId = `order:${orderId}:${status}`
+  const recipientId = status === 'placed' || status === 'cancelled' ? order.producerId : order.cafeId
+
+  try {
+    await createNotification({ recipientId, eventId, type: `order_${status}`, orderId })
+  } catch {
+    // The order has already been saved. Keep the successful order response.
+    console.error(`[notifications] Could not save notification for ${eventId}`)
+  }
+}
 
 function objectId(id: string, label: string): Types.ObjectId {
   if (!Types.ObjectId.isValid(id)) {
@@ -130,6 +144,7 @@ export async function createOrder(input: CreateOrderInput, user: OrderUser) {
     ...(input.note ? { note: input.note } : {}),
   })
 
+  await notifyOrderEvent(order)
   return serializeOrder(order)
 }
 
@@ -197,7 +212,7 @@ export async function transitionOrderStatus(
 
   const updatedOrder = await Order.findOneAndUpdate(
     { _id: order._id, status: order.status },
-    { $set: { status: nextStatus } },
+    { $set: { status: nextStatus, ...(nextStatus === 'completed' ? { completedAt: new Date() } : {}) } },
     { new: true, runValidators: true },
   )
 
@@ -208,5 +223,6 @@ export async function transitionOrderStatus(
     )
   }
 
+  await notifyOrderEvent(updatedOrder)
   return serializeOrder(updatedOrder)
 }

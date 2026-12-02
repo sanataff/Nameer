@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import { ApiError } from '../../lib/ApiError.js'
+import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
 import {
   createProduct,
@@ -15,7 +16,14 @@ const approvedProducer: ProductRequestUser = {
   role: 'producer',
   status: 'active',
   profileCompleted: true,
-  profile: { approvalStatus: 'approved' },
+  profile: null,
+}
+
+function mockProducerStatus(t: TestContext, status: 'approved' | 'pending' | 'rejected' | null) {
+  return t.mock.method(Producer, 'exists', async (filter: unknown) => {
+    assert.deepEqual(filter, { ownerId: approvedProducer.id, status: 'approved' })
+    return status === 'approved' ? { _id: '507f1f77bcf86cd799439020' } : null
+  })
 }
 
 const validInput = {
@@ -62,7 +70,8 @@ function fakeProduct(overrides: Record<string, unknown> = {}) {
   }
 }
 
-test('creates a product for the approved authenticated producer', async () => {
+test('creates a product for the approved authenticated producer', async (t) => {
+  mockProducerStatus(t, 'approved')
   const productModel = Product as unknown as {
     create: (value: unknown) => Promise<unknown>
   }
@@ -85,22 +94,28 @@ test('creates a product for the approved authenticated producer', async () => {
   }
 })
 
-test('blocks creation when producer approval is missing or unapproved', async () => {
-  const unapproved = {
-    ...approvedProducer,
-    profile: { approvalStatus: 'pending' },
-  }
+for (const status of ['pending', 'rejected', null] as const) {
+  test(`blocks product creation and public detail for producer status ${status ?? 'missing'}`, async (t) => {
+    mockProducerStatus(t, status)
+    t.mock.method(Product, 'findById', async () => fakeProduct())
+    const write = t.mock.method(Product, 'create', () => assert.fail('Unapproved products cannot be created'))
+    const user = { ...approvedProducer, profile: { approvalStatus: 'approved' } }
 
-  await assert.rejects(
-    createProduct(validInput, unapproved),
-    (error: unknown) =>
-      error instanceof ApiError &&
-      error.statusCode === 403 &&
-      error.code === 'PRODUCER_NOT_APPROVED',
-  )
-})
+    for (const availability of ['available', 'unavailable'] as const) {
+      await assert.rejects(createProduct({ ...validInput, availability }, user), {
+        statusCode: 403, code: 'PRODUCER_NOT_APPROVED',
+      })
+    }
+    assert.equal(write.mock.callCount(), 0)
+    await assert.rejects(getProductById('507f1f77bcf86cd799439012'), {
+      statusCode: 404, code: 'PRODUCT_NOT_FOUND',
+    })
+    assert.ok(await getProductById('507f1f77bcf86cd799439012', user))
+  })
+}
 
-test('retrieves an available product for unauthenticated and cafe users', async () => {
+test('retrieves an available product for unauthenticated and cafe users', async (t) => {
+  mockProducerStatus(t, 'approved')
   const productModel = Product as unknown as {
     findById: (value: unknown) => Promise<unknown>
   }
@@ -223,7 +238,8 @@ test('rejects invalid product identifiers before database lookup', async () => {
   )
 })
 
-test('updates only supplied fields and preserves existing fields', async () => {
+test('updates only supplied fields and preserves existing fields', async (t) => {
+  mockProducerStatus(t, 'approved')
   const productModel = Product as unknown as {
     findById: (value: unknown) => Promise<unknown>
   }
@@ -284,7 +300,8 @@ test('blocks updates by foreign producers and nonexistent products', async () =>
   }
 })
 
-test('blocks unapproved producers from publishing through updates', async () => {
+test('blocks unapproved publication while allowing edits to unavailable products', async (t) => {
+  const lookup = mockProducerStatus(t, 'pending')
   const productModel = Product as unknown as {
     findById: (value: unknown) => Promise<unknown>
   }
@@ -293,10 +310,15 @@ test('blocks unapproved producers from publishing through updates', async () => 
 
   const unapproved = {
     ...approvedProducer,
-    profile: { approvalStatus: 'pending' },
+    profile: { approvalStatus: 'approved' },
   }
 
   try {
+    assert.deepEqual(
+      (await updateProduct('507f1f77bcf86cd799439012', { price: 27 }, unapproved) as { price: number }).price,
+      27,
+    )
+    assert.equal(lookup.mock.callCount(), 0)
     await assert.rejects(
       updateProduct(
         '507f1f77bcf86cd799439012',
