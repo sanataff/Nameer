@@ -8,7 +8,7 @@ export const getNotifications: RequestHandler = async (req, res, next) => {
     if (!req.user) throw ApiError.unauthorized()
 
     const result = await listNotifications(req.user.id, req.query as unknown as ListNotificationsQuery)
-    res.set('Cache-Control', 'no-store').json(result)
+    res.json(result)
   } catch (error) {
     next(error)
   }
@@ -19,7 +19,7 @@ export const patchNotificationRead: RequestHandler<{ notificationId: string }> =
     if (!req.user) throw ApiError.unauthorized()
 
     const data = await markNotificationRead(req.user.id, req.params.notificationId)
-    res.set('Cache-Control', 'no-store').json({ data })
+    res.json({ data })
   } catch (error) {
     next(error)
   }
@@ -30,7 +30,7 @@ export const patchAllNotificationsRead: RequestHandler = async (req, res, next) 
     if (!req.user) throw ApiError.unauthorized()
 
     const data = await markAllNotificationsRead(req.user.id)
-    res.set('Cache-Control', 'no-store').json({ data })
+    res.json({ data })
   } catch (error) {
     next(error)
   }

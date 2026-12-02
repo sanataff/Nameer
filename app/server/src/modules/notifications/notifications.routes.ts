@@ -6,6 +6,11 @@ import { listNotificationsQuerySchema, notificationIdParamSchema } from './notif
 
 export const notificationsRouter = Router()
 
+notificationsRouter.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store')
+  next()
+})
+
 notificationsRouter.get('/', requireUser, validate({ query: listNotificationsQuerySchema }), getNotifications)
 notificationsRouter.patch('/read-all', requireUser, patchAllNotificationsRead)
 notificationsRouter.patch(
