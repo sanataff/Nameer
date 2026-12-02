@@ -271,6 +271,13 @@ Remaining integration requirements:
 - Resolve or document order reference handling before deletion is used against
   real order records; no order product-reference model currently exists.
 
+### Order review data model (F2.3)
+
+The backend now defines a model-only, one-review-per-order structure. A review
+contains the café author, the order's product references, an overall 1–5
+rating, an optional comment, and timestamps. Review endpoints are not
+implemented yet; see the [backend order review contract](./app/server/README.md#order-reviews-model-only).
+
 ## Project structure
 
 ```text
