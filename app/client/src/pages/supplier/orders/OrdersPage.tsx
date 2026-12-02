@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Check, MapPin, PackageCheck, Search, ShoppingBag, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  listSupplierOrders,
-  updateSupplierOrderStatus,
+  useOrdersApi,
   type OrderStatus,
   type SupplierOrder,
 } from '@/api/orders'
@@ -35,12 +34,24 @@ import './orders.css'
 type OrderFilter = 'activePending' | 'all' | OrderStatus | 'active'
 type Feedback = { message: string; tone: 'success' | 'error' }
 
-const FILTERS: OrderFilter[] = ['activePending', 'all', 'pending', 'active', 'completed', 'rejected']
+const FILTERS: OrderFilter[] = [
+  'activePending',
+  'all',
+  'placed',
+  'active',
+  'completed',
+  'rejected',
+  'cancelled',
+]
 
 function statusForFilter(filter: OrderFilter, status: OrderStatus) {
-  if (filter === 'activePending') return status === 'pending' || status === 'accepted'
+  if (filter === 'activePending') {
+    return ['placed', 'accepted', 'preparing', 'ready'].includes(status)
+  }
   if (filter === 'all') return true
-  if (filter === 'active') return status === 'accepted'
+  if (filter === 'active') {
+    return ['accepted', 'preparing', 'ready'].includes(status)
+  }
   return filter === status
 }
 
@@ -50,6 +61,7 @@ function isOrderFilter(value: string | null): value is OrderFilter {
 
 export function OrdersPage() {
   const { t, i18n } = useTranslation()
+  const { listSupplierOrders, updateOrderStatus } = useOrdersApi()
   const language: 'ar' | 'en' = i18n.resolvedLanguage?.split('-')[0] === 'en' ? 'en' : 'ar'
   const locale = language === 'ar' ? 'ar-SA' : 'en-SA'
   const [orders, setOrders] = useState<SupplierOrder[]>([])
@@ -75,6 +87,33 @@ export function OrdersPage() {
     [locale],
   )
 
+  function cafeLabel(order: SupplierOrder) {
+    // The order API currently returns the café ID, not its display profile.
+    return t('supplierOrders.cafeLabel', { id: order.cafeId })
+  }
+
+  function productLabel(order: SupplierOrder) {
+    return order.items
+      .map((item) => item.productName[language])
+      .join(', ')
+  }
+
+  function orderQuantity(order: SupplierOrder) {
+    return order.items.reduce((quantity, item) => quantity + item.quantity, 0)
+  }
+
+  function statusLabel(status: OrderStatus) {
+    const key = status === 'placed' ? 'pending' : status
+    return t(`supplierOrders.status.${key}`)
+  }
+
+  function statusStyle(status: OrderStatus) {
+    if (status === 'placed') return 'pending'
+    if (status === 'rejected' || status === 'cancelled') return 'rejected'
+    if (status === 'completed') return 'completed'
+    return 'accepted'
+  }
+
   useEffect(() => {
     let active = true
     listSupplierOrders()
@@ -91,18 +130,20 @@ export function OrdersPage() {
     return () => {
       active = false
     }
-  }, [reloadKey])
+  }, [listSupplierOrders, reloadKey])
 
   const counts = {
     total: orders.length,
-    pending: orders.filter((order) => order.status === 'pending').length,
-    active: orders.filter((order) => order.status === 'accepted').length,
+    placed: orders.filter((order) => order.status === 'placed').length,
+    active: orders.filter((order) =>
+      ['accepted', 'preparing', 'ready'].includes(order.status),
+    ).length,
     completed: orders.filter((order) => order.status === 'completed').length,
   }
 
   const visibleOrders = orders.filter((order) => {
     const matchesFilter = statusForFilter(filter, order.status)
-    const searchText = `${order.id} ${order.buyer[language]} ${order.product[language]}`
+    const searchText = `${order.id} ${order.cafeId} ${productLabel(order)}`
     return matchesFilter && searchText.toLocaleLowerCase(language).includes(query.trim().toLocaleLowerCase(language))
   })
 
@@ -110,17 +151,29 @@ export function OrdersPage() {
     setSavingOrderId(order.id)
     setFeedback(null)
     try {
-      const updated = await updateSupplierOrderStatus(order.id, status)
+      const updated = await updateOrderStatus(order.id, status)
       setOrders((current) => current.map((item) => item.id === updated.id ? updated : item))
       setFeedback({
         message: t(status === 'accepted'
           ? 'supplierOrders.acceptSuccess'
           : status === 'rejected'
             ? 'supplierOrders.declineSuccess'
-            : 'supplierOrders.completeSuccess'),
+            : status === 'completed'
+              ? 'supplierOrders.completeSuccess'
+              : status === 'preparing'
+                ? 'supplierOrders.preparingSuccess'
+                : 'supplierOrders.readySuccess'),
         tone: 'success',
       })
       setDeclineOrderId(null)
+      try {
+        setOrders(await listSupplierOrders())
+      } catch {
+        setFeedback({
+          message: t('supplierOrders.refreshError'),
+          tone: 'error',
+        })
+      }
     } catch {
       setFeedback({ message: t('supplierOrders.updateError'), tone: 'error' })
     } finally {
@@ -128,20 +181,18 @@ export function OrdersPage() {
     }
   }
 
-  function formattedDate(value: string) {
-    return dateFormat.format(new Date(value))
+  function formattedDate(value: string | null) {
+    return value
+      ? dateFormat.format(new Date(value))
+      : t('supplierOrders.notScheduled')
   }
 
   function formattedTotal(order: SupplierOrder) {
-    return `${numberFormat.format(order.quantity * order.unitPrice)} ${t('supplierOrders.currency')}`
-  }
-
-  function statusLabel(status: OrderStatus) {
-    return t(`supplierOrders.status.${status}`)
+    return `${numberFormat.format(order.totalAmount)} ${t('supplierOrders.currency')}`
   }
 
   function renderOrderActions(order: SupplierOrder) {
-    if (order.status === 'pending') {
+    if (order.status === 'placed') {
       return (
         <>
           <Button type="button" size="sm" onClick={() => void changeStatus(order, 'accepted')} disabled={savingOrderId === order.id}>
@@ -156,6 +207,22 @@ export function OrdersPage() {
       )
     }
     if (order.status === 'accepted') {
+      return (
+        <Button type="button" size="sm" variant="outline" onClick={() => void changeStatus(order, 'preparing')} disabled={savingOrderId === order.id}>
+          <PackageCheck data-icon="inline-start" aria-hidden="true" />
+          {t('supplierOrders.startPreparing')}
+        </Button>
+      )
+    }
+    if (order.status === 'preparing') {
+      return (
+        <Button type="button" size="sm" variant="outline" onClick={() => void changeStatus(order, 'ready')} disabled={savingOrderId === order.id}>
+          <PackageCheck data-icon="inline-start" aria-hidden="true" />
+          {t('supplierOrders.markReady')}
+        </Button>
+      )
+    }
+    if (order.status === 'ready') {
       return (
         <Button type="button" size="sm" variant="outline" onClick={() => void changeStatus(order, 'completed')} disabled={savingOrderId === order.id}>
           <PackageCheck data-icon="inline-start" aria-hidden="true" />
@@ -173,25 +240,25 @@ export function OrdersPage() {
           <header className="order-card-header">
             <div className="order-buyer">
               <Avatar className="order-avatar">
-                <AvatarFallback>{order.buyer[language].slice(0, 1)}</AvatarFallback>
+                <AvatarFallback>{cafeLabel(order).slice(0, 1)}</AvatarFallback>
               </Avatar>
               <div>
-                <h3>{order.buyer[language]}</h3>
+                <h3>{cafeLabel(order)}</h3>
                 <span>{t('supplierOrders.orderNumber', { id: order.id })}</span>
               </div>
             </div>
-            <Badge variant={order.status === 'rejected' ? 'destructive' : 'secondary'} className={`order-status order-status--${order.status}`}>
+            <Badge variant={order.status === 'rejected' || order.status === 'cancelled' ? 'destructive' : 'secondary'} className={`order-status order-status--${statusStyle(order.status)}`}>
               {statusLabel(order.status)}
             </Badge>
           </header>
-          <p className="order-product">{order.product[language]}</p>
+          <p className="order-product">{productLabel(order)}</p>
           <div className="order-summary">
-            <span>{t('supplierOrders.quantity', { count: numberFormat.format(order.quantity) })}</span>
+            <span>{t('supplierOrders.quantity', { count: numberFormat.format(orderQuantity(order)) })}</span>
             <strong>{formattedTotal(order)}</strong>
           </div>
           <div className="order-meta">
             <span><CalendarDays aria-hidden="true" />{t('supplierOrders.placedOn', { date: formattedDate(order.createdAt) })}</span>
-            <span><MapPin aria-hidden="true" />{order.location[language]}</span>
+            <span><MapPin aria-hidden="true" />{order.address}</span>
           </div>
           <footer className="order-card-actions">
             <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedOrderId(order.id)}>
@@ -212,7 +279,6 @@ export function OrdersPage() {
           <h1>{t('supplierOrders.title')} <span className="orders-count">{counts.total}</span></h1>
           <p className="orders-subtitle">{t('supplierOrders.subtitle')}</p>
         </div>
-        <Badge variant="secondary">{t('supplierOrders.demoData')}</Badge>
       </header>
 
      
@@ -243,7 +309,9 @@ export function OrdersPage() {
               <SelectContent>
                 <SelectGroup>
                   {FILTERS.map((value) => (
-                    <SelectItem key={value} value={value}>{t(`supplierOrders.filters.${value}`)}</SelectItem>
+                    <SelectItem key={value} value={value}>
+                      {t(`supplierOrders.filters.${value === 'placed' ? 'pending' : value}`)}
+                    </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
@@ -287,8 +355,10 @@ export function OrdersPage() {
           filter === 'activePending' ? (
             <div className="orders-columns">
               {([
-                { status: 'accepted', label: t('supplierOrders.status.accepted') },
-                { status: 'pending', label: t('supplierOrders.status.pending') },
+                { status: 'placed', label: statusLabel('placed') },
+                { status: 'accepted', label: statusLabel('accepted') },
+                { status: 'preparing', label: statusLabel('preparing') },
+                { status: 'ready', label: statusLabel('ready') },
               ] as const).map(({ status, label }) => {
                 const columnOrders = visibleOrders.filter((order) => order.status === status)
                 return (
@@ -318,28 +388,28 @@ export function OrdersPage() {
             <DialogHeader>
               <div className="order-detail-heading">
                 <Avatar className="order-avatar">
-                  <AvatarFallback>{selectedOrder.buyer[language].slice(0, 1)}</AvatarFallback>
+                  <AvatarFallback>{cafeLabel(selectedOrder).slice(0, 1)}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <DialogTitle>{selectedOrder.buyer[language]}</DialogTitle>
+                  <DialogTitle>{cafeLabel(selectedOrder)}</DialogTitle>
                   <DialogDescription>{t('supplierOrders.orderNumber', { id: selectedOrder.id })}</DialogDescription>
                 </div>
-                <Badge variant={selectedOrder.status === 'rejected' ? 'destructive' : 'secondary'} className={`order-status order-status--${selectedOrder.status}`}>
+                <Badge variant={selectedOrder.status === 'rejected' || selectedOrder.status === 'cancelled' ? 'destructive' : 'secondary'} className={`order-status order-status--${statusStyle(selectedOrder.status)}`}>
                   {statusLabel(selectedOrder.status)}
                 </Badge>
               </div>
             </DialogHeader>
             <div className="order-detail-grid">
-              <div><span>{t('supplierOrders.product')}</span><strong>{selectedOrder.product[language]}</strong></div>
-              <div><span>{t('supplierOrders.quantityLabel')}</span><strong>{t('supplierOrders.quantity', { count: numberFormat.format(selectedOrder.quantity) })}</strong></div>
-              <div><span>{t('supplierOrders.unitPrice')}</span><strong>{numberFormat.format(selectedOrder.unitPrice)} {t('supplierOrders.currency')}</strong></div>
+              <div><span>{t('supplierOrders.product')}</span><strong>{productLabel(selectedOrder)}</strong></div>
+              <div><span>{t('supplierOrders.quantityLabel')}</span><strong>{t('supplierOrders.quantity', { count: numberFormat.format(orderQuantity(selectedOrder)) })}</strong></div>
+              <div><span>{t('supplierOrders.paymentMethod')}</span><strong>{t(`supplierOrders.paymentMethods.${selectedOrder.payment}`)}</strong></div>
               <div><span>{t('supplierOrders.total')}</span><strong>{formattedTotal(selectedOrder)}</strong></div>
               <div><span>{t('supplierOrders.orderDate')}</span><strong>{formattedDate(selectedOrder.createdAt)}</strong></div>
               <div><span>{t('supplierOrders.deliveryDate')}</span><strong>{formattedDate(selectedOrder.deliveryAt)}</strong></div>
-              <div><span>{t('supplierOrders.deliveryLocation')}</span><strong>{selectedOrder.location[language]}</strong></div>
-              <div className="order-detail-note"><span>{t('supplierOrders.note')}</span><strong>{selectedOrder.note[language]}</strong></div>
+              <div><span>{t('supplierOrders.deliveryLocation')}</span><strong>{selectedOrder.address}</strong></div>
+              <div className="order-detail-note"><span>{t('supplierOrders.note')}</span><strong>{selectedOrder.note?.[language] ?? t('supplierOrders.noNote')}</strong></div>
             </div>
-            {selectedOrder.status === 'pending' && (
+            {selectedOrder.status === 'placed' && (
               <DialogFooter className="order-detail-actions">
                 <Button type="button" onClick={() => void changeStatus(selectedOrder, 'accepted')} disabled={savingOrderId === selectedOrder.id}>
                   <Check data-icon="inline-start" aria-hidden="true" />
@@ -352,6 +422,22 @@ export function OrdersPage() {
               </DialogFooter>
             )}
             {selectedOrder.status === 'accepted' && (
+              <DialogFooter className="order-detail-actions">
+                <Button type="button" onClick={() => void changeStatus(selectedOrder, 'preparing')} disabled={savingOrderId === selectedOrder.id}>
+                  <PackageCheck data-icon="inline-start" aria-hidden="true" />
+                  {t('supplierOrders.startPreparing')}
+                </Button>
+              </DialogFooter>
+            )}
+            {selectedOrder.status === 'preparing' && (
+              <DialogFooter className="order-detail-actions">
+                <Button type="button" onClick={() => void changeStatus(selectedOrder, 'ready')} disabled={savingOrderId === selectedOrder.id}>
+                  <PackageCheck data-icon="inline-start" aria-hidden="true" />
+                  {t('supplierOrders.markReady')}
+                </Button>
+              </DialogFooter>
+            )}
+            {selectedOrder.status === 'ready' && (
               <DialogFooter className="order-detail-actions">
                 <Button type="button" onClick={() => void changeStatus(selectedOrder, 'completed')} disabled={savingOrderId === selectedOrder.id}>
                   <PackageCheck data-icon="inline-start" aria-hidden="true" />
@@ -369,7 +455,7 @@ export function OrdersPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>{t('supplierOrders.declineTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
-                {t('supplierOrders.declineDescription', { id: declineOrder.id, buyer: declineOrder.buyer[language] })}
+                {t('supplierOrders.declineDescription', { id: declineOrder.id, buyer: cafeLabel(declineOrder) })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
