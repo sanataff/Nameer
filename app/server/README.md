@@ -94,9 +94,44 @@ application.
 `Producer.status` is the intended listing eligibility field and is separate
 from `User.status`, which controls account access. This storage step leaves
 the existing eligibility checks and catalog profile edit behavior in place.
-Before enabling review, reconcile the catalog edit's reset to
+Before enabling decisions, reconcile the catalog edit's reset to
 `pending` with the current application state and update product eligibility
 to use `Producer.status`.
+
+### List verification applications
+
+`GET /api/v1/admin/verifications` requires an active admin account and
+returns only producer profiles with a submitted application. Use the optional
+`status` filter (`pending`, `approved`, or `rejected`) to filter by application
+status. Applications are ordered newest first, with the application ID breaking
+ties. Pagination defaults to page `1` and limit `12`; limits are capped at `50`.
+
+For example, `GET /api/v1/admin/verifications?status=pending&page=1&limit=12`
+returns `200 OK` and `Cache-Control: no-store`:
+
+```json
+{
+  "data": [
+    {
+      "id": "674ce1fcb75184e81042ab11",
+      "producer": {
+        "id": "674ce1fcb75184e81042ab12",
+        "name": { "en": "Example Bakery", "ar": "Example Bakery" },
+        "city": "Riyadh"
+      },
+      "status": "pending",
+      "submittedAt": "2026-12-02T10:00:00.000Z"
+    }
+  ],
+  "meta": { "page": 1, "limit": 12, "total": 1, "totalPages": 1 }
+}
+```
+
+Document contents, review metadata, and account contact details are excluded.
+When no applications match, the endpoint returns `200 OK` with an empty
+`data` array and zero totals. Invalid or unknown query parameters return
+`400 VALIDATION_ERROR`. Missing authentication returns `401`; a non-admin
+or suspended account receives `403`.
 
 ## Orders
 

@@ -1,6 +1,6 @@
 import { Types } from 'mongoose'
 import { z } from 'zod'
-import { verificationDecisions, verificationReasonMaxLength } from '../../models/ProducerVerification.js'
+import { verificationDecisions, verificationReasonMaxLength, verificationStatuses } from '../../models/ProducerVerification.js'
 import { producerVerificationDetailsSchema } from '../auth/auth.schema.js'
 import { paginationQuery } from '../catalog/list-query.js'
 
@@ -10,7 +10,12 @@ export const submitVerificationBodySchema = z
   .union([submitVerificationSchema, z.strictObject({}).transform(() => undefined)])
   .optional()
 
-export const listVerificationsQuerySchema = z.strictObject(paginationQuery)
+export const listVerificationsQuerySchema = z.strictObject({
+  ...paginationQuery,
+  status: z.enum(verificationStatuses).optional(),
+})
+
+export type ListVerificationsQuery = z.infer<typeof listVerificationsQuerySchema>
 
 export const verificationApplicationIdParamSchema = z.strictObject({
   applicationId: z.string().refine(Types.ObjectId.isValid, {
