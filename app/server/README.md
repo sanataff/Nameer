@@ -133,6 +133,26 @@ When no applications match, the endpoint returns `200 OK` with an empty
 `400 VALIDATION_ERROR`. Missing authentication returns `401`; a non-admin
 or suspended account receives `403`.
 
+### Get verification application details
+
+`GET /api/v1/admin/verifications/:applicationId` requires an active admin
+account. It looks up the current application by its MongoDB ObjectId and
+returns `200 OK`, `Cache-Control: no-store`, and `{ "data": { ... } }`.
+
+The response includes the same application and producer summary fields as
+the list. The `details` object holds all seven submitted verification fields
+from the stored snapshot. Both supporting documents are returned inline as
+`{ "fileName", "mimeType", "dataUrl" }`, using the existing data URL format.
+The `review` object contains `reviewedAt`, `reviewerId`, and `reason` when
+present, and is `null` for an unreviewed application. Unrelated account
+details and internal storage fields are excluded.
+
+- `400 VALIDATION_ERROR` for a malformed application ID.
+- `401` for missing authentication or a missing local account.
+- `403` for a non-admin or suspended account.
+- `404 VERIFICATION_APPLICATION_NOT_FOUND` for an unknown application ID,
+  including an ID replaced by resubmission.
+
 ## Orders
 
 All order endpoints require a signed-in active account. Only cafés can place

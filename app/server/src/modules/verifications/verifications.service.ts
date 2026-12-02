@@ -13,6 +13,72 @@ interface VerificationListRow {
   verificationApplication: Pick<ProducerVerification, '_id' | 'status' | 'submittedAt'>
 }
 
+interface VerificationDetailRow extends VerificationListRow {
+  verificationApplication: ProducerVerification
+}
+
+function serializeSupportingDocument(document: ProducerVerification['details']['authorizationDocument']) {
+  return { fileName: document.fileName, mimeType: document.mimeType, dataUrl: document.dataUrl }
+}
+
+export async function getVerification(applicationId: string) {
+  // Aggregation selects just the fields needed by the admin detail response.
+  const [row] = await Producer.aggregate<VerificationDetailRow>([
+    { $match: { 'verificationApplication._id': new Types.ObjectId(applicationId) } },
+    { $limit: 1 },
+    {
+      $project: {
+        _id: 1,
+        'name.en': 1,
+        'name.ar': 1,
+        city: 1,
+        'verificationApplication._id': 1,
+        'verificationApplication.status': 1,
+        'verificationApplication.submittedAt': 1,
+        'verificationApplication.details.authorizationType': 1,
+        'verificationApplication.details.authorizationNumber': 1,
+        'verificationApplication.details.authorizationExpiry': 1,
+        'verificationApplication.details.authorizationDocument.fileName': 1,
+        'verificationApplication.details.authorizationDocument.mimeType': 1,
+        'verificationApplication.details.authorizationDocument.dataUrl': 1,
+        'verificationApplication.details.healthCertificateNumber': 1,
+        'verificationApplication.details.healthCertificateExpiry': 1,
+        'verificationApplication.details.healthCertificateDocument.fileName': 1,
+        'verificationApplication.details.healthCertificateDocument.mimeType': 1,
+        'verificationApplication.details.healthCertificateDocument.dataUrl': 1,
+        'verificationApplication.review.reviewedAt': 1,
+        'verificationApplication.review.reviewerId': 1,
+        'verificationApplication.review.reason': 1,
+      },
+    },
+  ])
+
+  if (!row) throw ApiError.notFound('Verification application not found', 'VERIFICATION_APPLICATION_NOT_FOUND')
+
+  const { _id, name, city, verificationApplication: application } = row
+  const { details, review } = application
+  return {
+    id: application._id.toHexString(),
+    producer: { id: _id.toHexString(), name: { en: name.en, ar: name.ar }, city },
+    status: application.status,
+    submittedAt: application.submittedAt.toISOString(),
+    details: {
+      authorizationType: details.authorizationType,
+      authorizationNumber: details.authorizationNumber,
+      authorizationExpiry: details.authorizationExpiry,
+      authorizationDocument: serializeSupportingDocument(details.authorizationDocument),
+      healthCertificateNumber: details.healthCertificateNumber,
+      healthCertificateExpiry: details.healthCertificateExpiry,
+      healthCertificateDocument: serializeSupportingDocument(details.healthCertificateDocument),
+    },
+    review: review ? {
+      reviewedAt: review.reviewedAt.toISOString(),
+      reviewerId: review.reviewerId.toHexString(),
+      reason: review.reason,
+    } : null,
+  }
+}
+
 export async function listVerifications({ page, limit, status }: ListVerificationsQuery) {
   const filter = {
     'verificationApplication._id': { $exists: true },

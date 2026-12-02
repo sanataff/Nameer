@@ -1,7 +1,16 @@
 import type { RequestHandler } from 'express'
 import { ApiError } from '../../lib/ApiError.js'
 import type { ListVerificationsQuery } from './verifications.schema.js'
-import { listVerifications, submitVerification } from './verifications.service.js'
+import { getVerification, listVerifications, submitVerification } from './verifications.service.js'
+
+export const getVerificationDetail: RequestHandler<{ applicationId: string }> = async (req, res, next) => {
+  try {
+    const data = await getVerification(req.params.applicationId)
+    res.set('Cache-Control', 'no-store').json({ data })
+  } catch (error) {
+    next(error)
+  }
+}
 
 export const getVerifications: RequestHandler = async (req, res, next) => {
   try {
