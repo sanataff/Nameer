@@ -226,7 +226,10 @@ test('rejects products whose producer is not approved', async () => {
   const originalProducerFindOne = producerModel.findOne
 
   productModel.find = async () => [fakeProduct()]
-  producerModel.findOne = async () => null
+  producerModel.findOne = async (filter) => {
+    assert.deepEqual(filter, { ownerId: String(producerOwnerId), status: 'approved' })
+    return null
+  }
 
   try {
     await assert.rejects(

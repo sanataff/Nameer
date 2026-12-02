@@ -19,7 +19,8 @@ The page defaults to `1`; the limit defaults to `12` and is capped at `50`.
 | `page` | Positive integer | 1-based page number |
 | `limit` | Positive integer | Page size, clamped to `50` |
 
-Product results always require `isAvailable: true` and `producerStatus: approved`.
+Product results always require `availability: available` and an approved
+producer profile linked by its owner User ID.
 Product items use the localized `Product` shape from the client API; availability
 is represented as `available` or `unavailable`.
 
@@ -91,13 +92,21 @@ application.
 - `409 VERIFICATION_SUBMISSION_CONFLICT` for a pending or approved application,
   or an approved producer profile.
 
-`Producer.status` is the intended listing eligibility field and is separate
-from `User.status`, which controls account access. This storage step leaves
-the existing eligibility checks and catalog profile edit behavior in place.
-The review endpoint updates both statuses on the producer document together.
-The catalog edit's reset to `pending` can still make those statuses diverge
-afterward, and product write eligibility still uses `User.profile.approvalStatus`.
-These are follow-up eligibility changes.
+`Producer.status` controls product creation, updates that leave a product
+available, public catalog browsing, public product detail, and new order
+placement. Product checks resolve the producer through `Producer.ownerId`.
+Pending, rejected, and missing producer profiles cannot publish. Owners can
+still edit or unpublish existing products when the resulting availability is
+`unavailable`. The existing approval requirement for creating any product
+also applies to products created as unavailable. `User.status` separately
+controls account access.
+
+Catalog profile edits and onboarding set `pending` only for a new producer
+profile. They preserve existing decisions and the submitted application
+snapshot. Updating source details in onboarding does not amend the reviewed
+snapshot. The current workflow supports resubmission after rejection. A
+re-verification policy for approved producers who change verification-relevant
+details is still to be defined.
 
 ### List verification applications
 

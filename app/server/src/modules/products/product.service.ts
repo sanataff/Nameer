@@ -1,5 +1,6 @@
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
+import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
 import type {
   CreateProductInput,
@@ -14,16 +15,9 @@ export interface ProductRequestUser {
   status: 'active' | 'suspended'
 }
 
-/**
- * Reads approval from the existing role-specific producer profile only.
- * No separate approval model or state is created by this module.
- */
-export function isProducerApproved(user: ProductRequestUser): boolean {
-  if (user.role !== 'producer' || user.status !== 'active') return false
-  if (typeof user.profile !== 'object' || user.profile === null) return false
-
-  const profile = user.profile as { approvalStatus?: unknown }
-  return profile.approvalStatus === 'approved'
+async function isProducerApproved(ownerId: string | Types.ObjectId): Promise<boolean> {
+  if (!Types.ObjectId.isValid(ownerId)) return false
+  return Boolean(await Producer.exists({ ownerId, status: 'approved' }))
 }
 
 function serializeProduct(product: {
@@ -62,7 +56,7 @@ export async function createProduct(
   input: CreateProductInput,
   producer: ProductRequestUser,
 ): Promise<object> {
-  if (!isProducerApproved(producer)) {
+  if (producer.role !== 'producer' || producer.status !== 'active' || !await isProducerApproved(producer.id)) {
     throw ApiError.forbidden(
       'The producer profile must be approved before publishing products',
       'PRODUCER_NOT_APPROVED',
@@ -99,7 +93,7 @@ export async function getProductById(
     }
   } else if (viewer?.role === 'admin') {
     // Administrators may retrieve products for moderation.
-  } else if (product.availability !== 'available') {
+  } else if (product.availability !== 'available' || !await isProducerApproved(product.producerId)) {
     throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
   }
 
@@ -123,7 +117,7 @@ export async function updateProduct(
   // or keep a listing available.
   if (
     targetAvailability === 'available' &&
-    !isProducerApproved(producer)
+    (producer.status !== 'active' || !await isProducerApproved(producer.id))
   ) {
     throw ApiError.forbidden(
       'The producer profile must be approved before publishing products',
