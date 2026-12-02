@@ -97,6 +97,22 @@ ORDER_STATUS_CONFLICT`.
 Run the order schema, access-control, and state-machine tests with
 `npm run test:orders`.
 
+### Order notifications
+
+Once an order is saved as `placed`, its producer receives a notification.
+After a successful status change, the café receives notifications for
+`accepted`, `rejected`, `preparing`, `ready`, and `completed`. The producer
+receives the `cancelled` notification when the café cancels a placed order.
+Recipients are the User IDs stored on the order.
+
+Order writes and notification inserts are separate database operations.
+Rejected requests and unsuccessful order writes create no notification.
+The notification's unique recipient and event index prevents a second delivery
+for the same order and status. If notification insertion fails after an order
+write, the server logs the event ID and returns the successful order response.
+There is no automatic retry or backfill, so an insert failure or a process
+interruption between the writes can leave a saved order without a notification.
+
 ## Notifications
 
 `GET /api/v1/notifications` lists notifications for the signed-in user. It
