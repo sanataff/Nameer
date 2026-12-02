@@ -1,11 +1,14 @@
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
-import { Order } from '../../models/Order.js'
+import { Order, type OrderStatus } from '../../models/Order.js'
 import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
 
 const timeZone = 'Asia/Riyadh'
 const riyadhOffset = 3 * 60 * 60 * 1000
+const recentCafeOrderLimit = 5
+const activeOrderStatuses = ['placed', 'accepted', 'preparing', 'ready'] as const satisfies readonly OrderStatus[]
+const pastOrderStatuses = ['completed', 'rejected', 'cancelled'] as const satisfies readonly OrderStatus[]
 
 // Shift to Riyadh wall time for calendar arithmetic with UTC date methods.
 function reportingDates(now: Date) {
@@ -106,5 +109,50 @@ export async function loadProducerDashboard(userId: string, now = new Date()) {
       quantity,
       availability,
     })),
+  }
+}
+
+export async function loadCafeDashboard(userId: string) {
+  if (!Types.ObjectId.isValid(userId)) {
+    throw ApiError.badRequest('user_id is invalid', 'INVALID_USER_ID')
+  }
+
+  const cafeId = new Types.ObjectId(userId)
+  const active = { cafeId, status: { $in: activeOrderStatuses } }
+  const past = { cafeId, status: { $in: pastOrderStatuses } }
+  const recentOrders = (filter: typeof active | typeof past) => Order.find(filter)
+    .select('_id createdAt status totalAmount producerId')
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(recentCafeOrderLimit)
+    .lean()
+
+  const [activeOrderCount, activeOrders, pastOrders] = await Promise.all([
+    Order.countDocuments(active),
+    recentOrders(active),
+    recentOrders(past),
+  ])
+
+  const ownerIds = [...new Set([...activeOrders, ...pastOrders].map(({ producerId }) => String(producerId)))]
+  const profiles = ownerIds.length
+    ? await Producer.find({ ownerId: { $in: ownerIds } }).select('ownerId name.en name.ar').lean()
+    : []
+  const names = new Map(profiles.map(({ ownerId, name }) => [String(ownerId), name]))
+
+  function summarizeOrder({ _id, createdAt, status, totalAmount, producerId }: (typeof activeOrders)[number]) {
+    const name = names.get(String(producerId))
+    return {
+      id: _id.toHexString(),
+      createdAt: createdAt.toISOString(),
+      status,
+      totalAmount,
+      producerName: name ? { en: name.en, ar: name.ar } : null,
+    }
+  }
+
+  return {
+    currency: 'SAR',
+    activeOrderCount,
+    recentActiveOrders: activeOrders.map(summarizeOrder),
+    recentPastOrders: pastOrders.map(summarizeOrder),
   }
 }
