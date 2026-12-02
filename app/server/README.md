@@ -97,6 +97,39 @@ ORDER_STATUS_CONFLICT`.
 Run the order schema, access-control, and state-machine tests with
 `npm run test:orders`.
 
+## Notifications
+
+`GET /api/v1/notifications` lists notifications for the signed-in user. It
+requires an active local account through the existing Clerk authentication
+middleware. The recipient is taken from that account.
+
+Use `page` (default `1`) and `limit` (default `12`, maximum `50`). Both must
+be positive integers. Invalid values and unknown query parameters return
+`400 VALIDATION_ERROR`. Results are sorted newest first, with notification ID
+breaking timestamp ties. Successful responses use `Cache-Control: no-store`.
+
+```json
+{
+  "data": [
+    {
+      "id": "674ce1fcb75184e81042ab11",
+      "type": "order_placed",
+      "orderId": "674ce1fcb75184e81042ab12",
+      "verificationApplicationId": null,
+      "createdAt": "2026-12-02T10:00:00.000Z",
+      "readAt": null
+    }
+  ],
+  "meta": { "page": 1, "limit": 12, "total": 1, "totalPages": 1 }
+}
+```
+
+The unrelated reference is `null`. `readAt` is `null` for unread items and an
+ISO timestamp for read items. For a user with no notifications, the API returns
+`200 OK` with `{"data":[],"meta":{"page":1,"limit":12,"total":0,"totalPages":0}}`.
+A page beyond the last page also returns an empty `data` array while preserving
+the recipient's totals. Authentication errors use the shared API error envelope.
+
 ## Current user
 
 `GET /api/v1/users/me` reads the signed-in user's account. `PATCH
