@@ -3,7 +3,31 @@ import test from 'node:test'
 import { Types } from 'mongoose'
 import { Notification } from '../../models/Notification.js'
 import { listNotificationsQuerySchema, notificationIdParamSchema } from './notifications.schema.js'
-import { listNotifications, markAllNotificationsRead, markNotificationRead } from './notifications.service.js'
+import { createNotification, listNotifications, markAllNotificationsRead, markNotificationRead } from './notifications.service.js'
+
+test('treats duplicate delivery as success and propagates unrelated insert failures', async (t) => {
+  const recipientId = new Types.ObjectId()
+  const orderId = new Types.ObjectId()
+  const event = { recipientId, orderId, type: 'order_placed', eventId: `order:${orderId}:placed` } as const
+  const create = t.mock.method(Notification, 'create', async (_input: unknown) => {})
+
+  await createNotification(event)
+  create.mock.mockImplementation(async () => {
+    throw Object.assign(new Error('duplicate event'), {
+      code: 11000,
+      keyPattern: { recipientId: 1, eventId: 1 },
+    })
+  })
+  await createNotification(event)
+  assert.deepEqual(create.mock.calls.map((call) => call.arguments[0]), [event, event])
+
+  const otherFailure = Object.assign(new Error('unexpected duplicate'), {
+    code: 11000,
+    keyPattern: { _id: 1 },
+  })
+  create.mock.mockImplementation(async () => { throw otherFailure })
+  await assert.rejects(createNotification(event), otherFailure)
+})
 
 test('validates notification pagination and rejects other query fields', () => {
   assert.deepEqual(listNotificationsQuerySchema.parse({}), { page: 1, limit: 12 })

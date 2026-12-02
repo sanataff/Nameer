@@ -1,7 +1,31 @@
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
-import { Notification, type NotificationDocument } from '../../models/Notification.js'
+import { Notification, type NotificationDocument, type NotificationType } from '../../models/Notification.js'
 import type { ListNotificationsQuery } from './notifications.schema.js'
+
+type CreateNotificationInput = {
+  recipientId: Types.ObjectId
+  eventId: string
+} & (
+  | { type: Extract<NotificationType, `order_${string}`>; orderId: Types.ObjectId }
+  | { type: Extract<NotificationType, `verification_${string}`>; verificationApplicationId: Types.ObjectId }
+)
+
+export async function createNotification(input: CreateNotificationInput): Promise<void> {
+  try {
+    await Notification.create(input)
+  } catch (error) {
+    // A retried event can race with an existing insert. The compound index
+    // identifies that case without touching the existing notification.
+    const { code, keyPattern } = (error ?? {}) as {
+      code?: number
+      keyPattern?: { recipientId?: number; eventId?: number }
+    }
+    if (code === 11000 && keyPattern?.recipientId === 1 && keyPattern.eventId === 1) return
+
+    throw error
+  }
+}
 
 const notificationProjection = '_id type orderId verificationApplicationId createdAt readAt'
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
+import { Notification } from '../../models/Notification.js'
 import { Order, type OrderDocument } from '../../models/Order.js'
 import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
@@ -108,13 +109,15 @@ type ProducerModelStub = {
   findOne: (filter: unknown) => Promise<ReturnType<typeof fakeProducer> | null>
 }
 
-test('places an order with server-owned participant and price snapshots', async () => {
+test('places an order with server-owned snapshots and notifies its producer after saving', async (t) => {
   const orderModel = Order as unknown as OrderModelStub
   const productModel = Product as unknown as ProductModelStub
   const producerModel = Producer as unknown as ProducerModelStub
   const originalCreate = orderModel.create
   const originalProductFind = productModel.find
   const originalProducerFindOne = producerModel.findOne
+  let savedOrder: OrderDocument | undefined
+  const notify = t.mock.method(Notification, 'create', async (_input: unknown) => savedOrder)
 
   productModel.find = async () => [fakeProduct()]
   producerModel.findOne = async (filter) => {
@@ -126,6 +129,7 @@ test('places an order with server-owned participant and price snapshots', async 
     await order.validate()
     order.createdAt = deliveryAt
     order.updatedAt = deliveryAt
+    savedOrder = order
     return order
   }
 
@@ -145,6 +149,23 @@ test('places an order with server-owned participant and price snapshots', async 
     assert.equal(result.note, null)
     assert.equal(result.items[0].unitPrice, 26)
     assert.equal(result.totalAmount, 52)
+    assert.equal(notify.mock.callCount(), 1)
+    assert.ok(savedOrder)
+    assert.equal(await notify.mock.calls[0].result, savedOrder)
+    assert.deepEqual(notify.mock.calls[0].arguments[0], {
+      recipientId: producerOwnerId,
+      eventId: `order:${savedOrder._id}:placed`,
+      type: 'order_placed',
+      orderId: savedOrder._id,
+    })
+
+    orderModel.create = async () => { throw new Error('order write failed') }
+    await assert.rejects(createOrder({
+      items: [{ productId: String(productId), quantity: 2 }],
+      address: 'Olaya, Riyadh',
+      payment: 'cash',
+    }, cafeUser), /order write failed/)
+    assert.equal(notify.mock.callCount(), 1)
   } finally {
     orderModel.create = originalCreate
     productModel.find = originalProductFind
@@ -282,10 +303,11 @@ test('scopes order lists and detail access to the authenticated participant', as
   }
 })
 
-test('restricts status transitions to producer actions and café cancellation', async () => {
+test('notifies the correct recipients only after authorized status changes are saved', async (t) => {
   const orderModel = Order as unknown as OrderModelStub
   const originalFindById = orderModel.findById
   const originalFindOneAndUpdate = orderModel.findOneAndUpdate
+  const notify = t.mock.method(Notification, 'create', async (_input: unknown) => {})
 
   orderModel.findById = async () => fakeOrder()
   orderModel.findOneAndUpdate = async (_filter, update) =>
@@ -313,6 +335,42 @@ test('restricts status transitions to producer actions and café cancellation', 
 
     const cancelled = await transitionOrderStatus(String(orderId), 'cancelled', cafeUser)
     assert.equal(cancelled.status, 'cancelled')
+
+    const stages = [
+      ['placed', 'rejected'],
+      ['accepted', 'preparing'],
+      ['preparing', 'ready'],
+      ['ready', 'completed'],
+    ] as const
+    for (const [current, next] of stages) {
+      orderModel.findById = async () => fakeOrder({ status: current })
+      await transitionOrderStatus(String(orderId), next, producerUser)
+    }
+
+    orderModel.findById = async () => fakeOrder()
+    await assert.rejects(transitionOrderStatus(String(orderId), 'ready', producerUser), {
+      code: 'INVALID_ORDER_TRANSITION',
+    })
+    orderModel.findOneAndUpdate = async () => null
+    await assert.rejects(transitionOrderStatus(String(orderId), 'accepted', producerUser), {
+      code: 'ORDER_STATUS_CONFLICT',
+    })
+
+    assert.deepEqual(notify.mock.calls.map((call) => call.arguments[0]),
+      ['accepted', 'cancelled', 'rejected', 'preparing', 'ready', 'completed'].map((status) => ({
+        recipientId: status === 'cancelled' ? producerOwnerId : cafeId,
+        type: `order_${status}`,
+        eventId: `order:${orderId}:${status}`,
+        orderId,
+      })),
+    )
+
+    orderModel.findOneAndUpdate = async () => fakeOrder({ status: 'accepted' })
+    notify.mock.mockImplementation(async () => { throw new Error('notification write failed') })
+    const log = t.mock.method(console, 'error', () => {})
+    const saved = await transitionOrderStatus(String(orderId), 'accepted', producerUser)
+    assert.equal(saved.status, 'accepted')
+    assert.equal(log.mock.callCount(), 1)
   } finally {
     orderModel.findById = originalFindById
     orderModel.findOneAndUpdate = originalFindOneAndUpdate
