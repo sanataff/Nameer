@@ -55,17 +55,46 @@ time, and a trimmed reason of 1–1,000 characters. The whole application is
 excluded from default queries. Existing public API responses continue to
 select only their public fields.
 
-The planned submission endpoint will accept one pending application at a
-time. Rejected producers can resubmit by replacing the current snapshot with
-a new application and ID. Approved producers cannot resubmit through that
-flow. Prior applications will have no history collection. These transition
-rules require conditional writes in the future service. The storage schema
-validates the application shape.
+### Submit a verification application
+
+`POST /api/v1/producers/me/verification` requires an active producer account.
+Send no body or send `{}` to use the verification fields already saved at
+onboarding. For replacement details, send all seven onboarding verification
+fields as a JSON object. The endpoint rejects partial details and server-owned
+fields such as `status` and `reviewerId`.
+
+A successful request returns `201 Created` and `Cache-Control: no-store`.
+The response contains the saved application ID, status, and submission time.
+
+```json
+{
+  "data": {
+    "id": "674ce1fcb75184e81042ab11",
+    "status": "pending",
+    "submittedAt": "2026-12-02T10:00:00.000Z"
+  }
+}
+```
+
+A single conditional database write stores the snapshot and sets both the
+application status and producer status to `pending`. Resubmission after a
+rejection replaces the current snapshot and generates a new application ID.
+Pending and approved applications cannot be replaced. An already approved
+catalog profile also blocks submission. The API retains only the current
+application.
+
+- `400 VALIDATION_ERROR` for invalid request data or incomplete saved details.
+- `401` for missing authentication or a missing local account.
+- `403` for a non-producer or suspended account.
+- `404 PRODUCER_PROFILE_NOT_FOUND` when valid submission details have no
+  matching producer profile.
+- `409 VERIFICATION_SUBMISSION_CONFLICT` for a pending or approved application,
+  or an approved producer profile.
 
 `Producer.status` is the intended listing eligibility field and is separate
 from `User.status`, which controls account access. This storage step leaves
 the existing eligibility checks and catalog profile edit behavior in place.
-Before enabling submission and review, reconcile the catalog edit's reset to
+Before enabling review, reconcile the catalog edit's reset to
 `pending` with the current application state and update product eligibility
 to use `Producer.status`.
 

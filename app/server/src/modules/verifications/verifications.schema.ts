@@ -6,6 +6,10 @@ import { paginationQuery } from '../catalog/list-query.js'
 
 export const submitVerificationSchema = producerVerificationDetailsSchema.strict()
 
+export const submitVerificationBodySchema = z
+  .union([submitVerificationSchema, z.strictObject({}).transform(() => undefined)])
+  .optional()
+
 export const listVerificationsQuerySchema = z.strictObject(paginationQuery)
 
 export const verificationApplicationIdParamSchema = z.strictObject({

@@ -4,6 +4,7 @@ import { ApiError } from '../../lib/ApiError.js'
 import { requireRole, requireUser } from '../../middleware/auth.js'
 import { validate } from '../../middleware/validate.js'
 import { Producer, type ProducerDocument } from '../../models/Producer.js'
+import { producerVerificationRouter } from '../verifications/verifications.routes.js'
 import { listProducersQuery } from './list-query.js'
 import {
   producerCatalogProfileSchema,
@@ -35,6 +36,8 @@ function toOwnProfile(producer: ProducerDocument) {
 }
 
 export const producersRouter = Router()
+
+producersRouter.use('/me', producerVerificationRouter)
 
 /**
  * Returns the signed-in producer's own profile.
