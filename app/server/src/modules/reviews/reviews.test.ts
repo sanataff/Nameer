@@ -67,16 +67,13 @@ test('validates rating and optional comment without accepting trusted references
 test('creates a review using the completed order and authenticated cafe references', async () => {
   const orderModel = Order as unknown as { findById: (id: unknown) => Promise<ReturnType<typeof fakeOrder> | null> }
   const reviewModel = Review as unknown as {
-    exists: (filter: unknown) => Promise<null | object>
     create: (input: Record<string, unknown>) => Promise<ReviewDocument>
   }
   const originalFindById = orderModel.findById
-  const originalExists = reviewModel.exists
   const originalCreate = reviewModel.create
   let createdInput: Record<string, unknown> | undefined
 
   orderModel.findById = async () => fakeOrder()
-  reviewModel.exists = async () => null
   reviewModel.create = async (input) => {
     createdInput = input
     const review = new Review({ _id: new Types.ObjectId(), ...input })
@@ -101,7 +98,6 @@ test('creates a review using the completed order and authenticated cafe referenc
     assert.equal(result.comment, 'Good order')
   } finally {
     orderModel.findById = originalFindById
-    reviewModel.exists = originalExists
     reviewModel.create = originalCreate
   }
 })
@@ -140,33 +136,40 @@ test('rejects invalid or missing orders, foreign cafes, and incomplete orders', 
   }
 })
 
-test('rejects an existing review and maps a concurrent unique-index conflict', async () => {
+test('maps existing and concurrent unique-index conflicts without a preflight query', async () => {
   const orderModel = Order as unknown as { findById: (id: unknown) => Promise<ReturnType<typeof fakeOrder> | null> }
   const reviewModel = Review as unknown as {
-    exists: (filter: unknown) => Promise<null | object>
     create: (input: Record<string, unknown>) => Promise<ReviewDocument>
   }
   const originalFindById = orderModel.findById
-  const originalExists = reviewModel.exists
   const originalCreate = reviewModel.create
 
   orderModel.findById = async () => fakeOrder()
 
   try {
-    reviewModel.exists = async () => ({ _id: new Types.ObjectId() })
-    await assert.rejects(
-      createOrderReview(String(orderId), { rating: 3 }, cafeUser),
-      isApiError('DUPLICATE_REVIEW', 409),
-    )
+    const savedOrderIds = new Set<string>()
+    reviewModel.create = async (input) => {
+      const key = String(input.orderId)
+      if (savedOrderIds.has(key)) {
+        throw Object.assign(new Error('duplicate key'), { code: 11000 })
+      }
 
-    reviewModel.exists = async () => null
-    reviewModel.create = async () => {
-      throw Object.assign(new Error('duplicate key'), { code: 11000 })
+      savedOrderIds.add(key)
+      const review = new Review({ _id: new Types.ObjectId(), ...input })
+      await review.validate()
+      review.createdAt = new Date('2026-12-02T10:00:00.000Z')
+      review.updatedAt = review.createdAt
+      return review
     }
-    await assert.rejects(
+
+    const [first, second] = await Promise.allSettled([
       createOrderReview(String(orderId), { rating: 3 }, cafeUser),
-      isApiError('DUPLICATE_REVIEW', 409),
-    )
+      createOrderReview(String(orderId), { rating: 4 }, cafeUser),
+    ])
+    assert.equal([first, second].filter((result) => result.status === 'fulfilled').length, 1)
+    const rejected = [first, second].find((result) => result.status === 'rejected')
+    assert.ok(rejected?.status === 'rejected')
+    assert.ok(isApiError('DUPLICATE_REVIEW', 409)(rejected.reason))
 
     reviewModel.create = async () => {
       throw new Error('database unavailable')
@@ -177,7 +180,6 @@ test('rejects an existing review and maps a concurrent unique-index conflict', a
     )
   } finally {
     orderModel.findById = originalFindById
-    reviewModel.exists = originalExists
     reviewModel.create = originalCreate
   }
 })

@@ -89,10 +89,6 @@ export async function createOrderReview(
     )
   }
 
-  if (await Review.exists({ orderId: order._id })) {
-    throw ApiError.conflict('This order has already been reviewed', 'DUPLICATE_REVIEW')
-  }
-
   try {
     const review = await Review.create({
       orderId: order._id,
