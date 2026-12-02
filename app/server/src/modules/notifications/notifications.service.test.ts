@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Types } from 'mongoose'
 import { Notification } from '../../models/Notification.js'
 import { listNotificationsQuerySchema, notificationIdParamSchema } from './notifications.schema.js'
-import { listNotifications, markNotificationRead } from './notifications.service.js'
+import { listNotifications, markAllNotificationsRead, markNotificationRead } from './notifications.service.js'
 
 test('validates notification pagination and rejects other query fields', () => {
   assert.deepEqual(listNotificationsQuerySchema.parse({}), { page: 1, limit: 12 })
@@ -72,6 +72,54 @@ test('validates notification IDs as MongoDB ObjectIds', () => {
 
 type NotificationMatch = { _id: Types.ObjectId; recipientId: Types.ObjectId }
 type ReadUpdate = { $set: { readAt: Date } }
+
+test('bulk read updates only the recipient’s unread notifications and is safe to repeat', async (t) => {
+  const recipientId = new Types.ObjectId()
+  const otherRecipientId = new Types.ObjectId()
+  const originalReadAt = new Date('2026-12-02T10:00:00Z')
+  const records: Array<{ recipientId: Types.ObjectId; readAt: Date | null }> = [
+    { recipientId, readAt: null },
+    { recipientId, readAt: null },
+    { recipientId, readAt: originalReadAt },
+    { recipientId: otherRecipientId, readAt: null },
+  ]
+  const update = t.mock.method(Notification, 'updateMany', async (
+    filter: { recipientId: Types.ObjectId; readAt: null },
+    changes: ReadUpdate,
+  ) => {
+    assert.deepEqual(filter, { recipientId, readAt: null })
+    assert.ok(changes.$set.readAt instanceof Date)
+    const matches = records.filter((record) => (
+      record.recipientId.equals(filter.recipientId) && record.readAt === filter.readAt
+    ))
+    for (const record of matches) record.readAt = changes.$set.readAt
+    return { modifiedCount: matches.length }
+  })
+
+  assert.deepEqual(await markAllNotificationsRead(String(recipientId)), { updatedCount: 2 })
+  const firstReadAt = records[0].readAt
+  assert.ok(firstReadAt instanceof Date)
+  assert.equal(records[1].readAt, firstReadAt)
+  assert.equal(records[2].readAt, originalReadAt)
+  assert.equal(records[3].readAt, null)
+
+  assert.deepEqual(await markAllNotificationsRead(String(recipientId)), { updatedCount: 0 })
+  assert.equal(records[0].readAt, firstReadAt)
+  assert.equal(records[1].readAt, firstReadAt)
+  assert.equal(records[2].readAt, originalReadAt)
+  assert.equal(records[3].readAt, null)
+  assert.equal(update.mock.callCount(), 2)
+})
+
+test('bulk read succeeds with zero updates for an empty inbox', async (t) => {
+  const recipientId = new Types.ObjectId()
+  t.mock.method(Notification, 'updateMany', async (filter: unknown) => {
+    assert.deepEqual(filter, { recipientId, readAt: null })
+    return { modifiedCount: 0 }
+  })
+
+  assert.deepEqual(await markAllNotificationsRead(String(recipientId)), { updatedCount: 0 })
+})
 
 test('marks only an owned, unread notification and preserves the first read time', async (t) => {
   const recipientId = new Types.ObjectId()

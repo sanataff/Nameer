@@ -62,3 +62,12 @@ export async function markNotificationRead(userId: string, notificationId: strin
 
   return serializeNotification(notification)
 }
+
+export async function markAllNotificationsRead(userId: string) {
+  const result = await Notification.updateMany(
+    { recipientId: getRecipientId(userId), readAt: null },
+    { $set: { readAt: new Date() } },
+  )
+
+  return { updatedCount: result.modifiedCount }
+}
