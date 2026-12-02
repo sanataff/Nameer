@@ -316,6 +316,25 @@ from all dashboard date-based counts, sums, and comparisons. Their completion
 dates are unknown. Accounts without data receive zero totals, seven zero
 sales buckets, and an empty product list.
 
+## Café dashboard
+
+`GET /api/v1/dashboards/cafe` requires an active café account. It returns
+`200 OK` with `{ data }` and `Cache-Control: no-store`. All order queries
+use the café User ID from authentication.
+
+- `currency` is `SAR`, the project currency assumption.
+- `activeOrderCount` counts all of the café's orders in `placed`, `accepted`,
+  `preparing`, or `ready`.
+- `recentActiveOrders` and `recentPastOrders` each contain up to five orders,
+  newest by `createdAt`, with the order ID breaking timestamp ties.
+  Past statuses are `completed`, `rejected`, and `cancelled`.
+- Each row contains `id`, `createdAt`, the stored `status`, `totalAmount`
+  from the saved order, and `producerName`. The name is localized (`en`
+  and `ar`) and comes from the current catalog profile via `Producer.ownerId`.
+  It is `null` when no name is available.
+
+A café without orders receives a zero active count and two empty arrays.
+
 ## Notifications
 
 `GET /api/v1/notifications` lists notifications for the signed-in user. It
