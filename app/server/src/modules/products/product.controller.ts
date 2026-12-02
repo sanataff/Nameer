@@ -1,15 +1,31 @@
 import type { RequestHandler } from 'express'
 import { ApiError } from '../../lib/ApiError.js'
-import type {
-  CreateProductInput,
-  UpdateProductInput,
+import {
+  listOwnProductsQuerySchema,
+  type CreateProductInput,
+  type UpdateProductInput,
 } from './product.schema.js'
 import {
   createProduct,
   deleteProduct,
   getProductById,
+  listProductsForProducer,
   updateProduct,
 } from './product.service.js'
+
+export const listMyProductsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      throw ApiError.unauthorized('Sign in required')
+    }
+
+    const { page, limit } = listOwnProductsQuerySchema.parse(req.query)
+    const result = await listProductsForProducer(req.user, { page, limit })
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+}
 
 export const createProductHandler: RequestHandler = async (req, res, next) => {
   try {

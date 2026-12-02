@@ -15,6 +15,11 @@ export interface ProductRequestUser {
   status: 'active' | 'suspended'
 }
 
+export interface ProductListPagination {
+  page: number
+  limit: number
+}
+
 async function isProducerApproved(ownerId: string | Types.ObjectId): Promise<boolean> {
   if (!Types.ObjectId.isValid(ownerId)) return false
   return Boolean(await Producer.exists({ ownerId, status: 'approved' }))
@@ -36,11 +41,53 @@ export async function getVisibleProduct(
     if (String(product.producerId) !== viewer.id) {
       throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
     }
-  } else if (viewer?.role !== 'admin' && product.availability !== 'available') {
+  } else if (
+    viewer?.role !== 'admin' &&
+    (
+      product.availability !== 'available' ||
+      !await isProducerApproved(product.producerId)
+    )
+  ) {
+    // Direct public detail must enforce the same approval gate as catalogue browse.
     throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
   }
 
   return product
+}
+
+export async function listProductsForProducer(
+  producer: ProductRequestUser,
+  { page, limit }: ProductListPagination,
+) {
+  if (producer.role !== 'producer') {
+    throw ApiError.forbidden('Only producer accounts can list their products')
+  }
+  if (!Types.ObjectId.isValid(producer.id)) {
+    throw ApiError.badRequest(
+      'Producer ID must be a valid MongoDB ObjectId',
+      'INVALID_PRODUCER_ID',
+    )
+  }
+
+  const filter = { producerId: new Types.ObjectId(producer.id) }
+  const skip = (page - 1) * limit
+  const [total, products] = await Promise.all([
+    Product.countDocuments(filter),
+    Product.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+  ])
+
+  return {
+    data: products.map(serializeProduct),
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  }
 }
 
 async function findProductById(productId: string) {

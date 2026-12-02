@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Boxes,
@@ -20,14 +20,12 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  createProduct,
-  deleteProduct,
-  listProducts,
-  setProductAvailability,
+  useProductsApi,
   type LocalizedText,
   type Product,
   type ProductCategory,
 } from '@/api/products'
+import { ApiRequestError } from '@/lib/api'
 import { ProductSheet } from './ProductSheet'
 import {
   AlertDialog,
@@ -40,7 +38,6 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -94,17 +91,23 @@ function stockState(product: Product): StockState {
 
 /**
  * Supplier product management page (FR-10 product listing, FR-11 availability).
- * Data comes from the mock API in `@/api/products`.
+ * Data comes from the authenticated product API in `@/api/products`.
  */
 export function ProductsPage() {
   const { t, i18n } = useTranslation()
+  const {
+    createProduct,
+    deleteProduct,
+    listProducts,
+    setProductAvailability,
+  } = useProductsApi()
   const language: 'ar' | 'en' =
     i18n.resolvedLanguage?.split('-')[0] === 'en' ? 'en' : 'ar'
   const locale = language === 'ar' ? 'ar-SA' : 'en-SA'
 
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -126,7 +129,41 @@ export function ProductsPage() {
     [locale],
   )
 
-  // Load the catalogue once; `reloadKey` powers the retry button.
+  const apiErrorMessage = useCallback(
+    (error: unknown, fallback: string) => {
+      if (!(error instanceof ApiRequestError)) return fallback
+      if (error.status === 401) return t('supplierProducts.apiErrors.unauthorized')
+      if (error.status === 403) {
+        return error.body?.error.code === 'PRODUCER_NOT_APPROVED'
+          ? t('supplierProducts.apiErrors.producerNotApproved')
+          : t('supplierProducts.apiErrors.forbidden')
+      }
+      if (error.status === 409) return t('supplierProducts.apiErrors.conflict')
+      return fallback
+    },
+    [t],
+  )
+
+  const refreshProducts = useCallback(async () => {
+    const data = await listProducts()
+    setProducts(data)
+    setLoadError(null)
+  }, [listProducts])
+
+  async function refreshAfterMutation() {
+    try {
+      await refreshProducts()
+      return true
+    } catch (error) {
+      const message = apiErrorMessage(error, t('supplierProducts.loadError'))
+      setLoadError(message)
+      showToast(message, 'error')
+      return false
+    }
+  }
+
+  // The private management endpoint includes unavailable items; public browse
+  // intentionally filters those out.
   useEffect(() => {
     let active = true
     listProducts()
@@ -134,8 +171,12 @@ export function ProductsPage() {
         if (!active) return
         setProducts(data)
       })
-      .catch(() => {
-        if (active) setLoadError(true)
+      .catch((error: unknown) => {
+        if (active) {
+          setLoadError(
+            apiErrorMessage(error, t('supplierProducts.loadError')),
+          )
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -143,7 +184,7 @@ export function ProductsPage() {
     return () => {
       active = false
     }
-  }, [reloadKey])
+  }, [apiErrorMessage, listProducts, reloadKey, t])
 
   // Auto-dismiss the confirmation toast.
   useEffect(() => {
@@ -192,48 +233,38 @@ export function ProductsPage() {
     setSheetOpen(true)
   }
 
-  function handleSaved(saved: Product) {
-    setProducts((previous) => {
-      const exists = previous.some((product) => product.id === saved.id)
-      return exists
-        ? previous.map((product) => (product.id === saved.id ? saved : product))
-        : [saved, ...previous]
-    })
+  async function handleSaved() {
     setSheetOpen(false)
-    showToast(
-      editing
-        ? t('supplierProducts.updateSuccess')
-        : t('supplierProducts.createSuccess'),
-    )
+    if (await refreshAfterMutation()) {
+      showToast(
+        editing
+          ? t('supplierProducts.updateSuccess')
+          : t('supplierProducts.createSuccess'),
+      )
+    }
   }
 
-  /** Optimistic availability update so the switch feels instant (FR-11). */
+  /** Refresh from the server after each mutation to keep its data authoritative. */
   async function toggleAvailability(product: Product, next: boolean) {
     const availabilityValue = next ? 'available' : 'unavailable'
-    const snapshot = products
-    setProducts((previous) =>
-      previous.map((item) =>
-        item.id === product.id
-          ? { ...item, availability: availabilityValue }
-          : item,
-      ),
-    )
     try {
-      const updated = await setProductAvailability(product.id, availabilityValue)
-      setProducts((previous) =>
-        previous.map((item) => (item.id === updated.id ? updated : item)),
+      await setProductAvailability(product.id, availabilityValue)
+    } catch (error) {
+      showToast(
+        apiErrorMessage(error, t('supplierProducts.saveError')),
+        'error',
       )
+      return
+    }
+    if (await refreshAfterMutation()) {
       showToast(t('supplierProducts.availabilityUpdated'))
-    } catch {
-      setProducts(snapshot)
-      showToast(t('supplierProducts.saveError'), 'error')
     }
   }
 
   async function duplicateProduct(product: Product) {
     const copySuffix = t('supplierProducts.copySuffix')
     try {
-      const copy = await createProduct({
+      await createProduct({
         name: {
           en: `${product.name.en} (${copySuffix})`,
           ar: `${product.name.ar} (${copySuffix})`,
@@ -244,10 +275,15 @@ export function ProductsPage() {
         quantity: product.quantity,
         availability: 'unavailable',
       })
-      setProducts((previous) => [copy, ...previous])
+    } catch (error) {
+      showToast(
+        apiErrorMessage(error, t('supplierProducts.saveError')),
+        'error',
+      )
+      return
+    }
+    if (await refreshAfterMutation()) {
       showToast(t('supplierProducts.createSuccess'))
-    } catch {
-      showToast(t('supplierProducts.saveError'), 'error')
     }
   }
 
@@ -257,12 +293,15 @@ export function ProductsPage() {
     setDeleteTarget(null)
     try {
       await deleteProduct(target.id)
-      setProducts((previous) =>
-        previous.filter((product) => product.id !== target.id),
+    } catch (error) {
+      showToast(
+        apiErrorMessage(error, t('supplierProducts.saveError')),
+        'error',
       )
+      return
+    }
+    if (await refreshAfterMutation()) {
       showToast(t('supplierProducts.deleteSuccess'))
-    } catch {
-      showToast(t('supplierProducts.saveError'), 'error')
     }
   }
 
@@ -356,7 +395,6 @@ export function ProductsPage() {
           <p className="pm-subtitle">{t('supplierProducts.subtitle')}</p>
         </div>
         <div className="pm-header-actions">
-          <Badge variant="secondary">{t('supplierDashboard.demoData')}</Badge>
           <Button type="button" size="lg" onClick={openCreate}>
             <Plus aria-hidden="true" />
             {t('supplierProducts.addProduct')}
@@ -541,13 +579,13 @@ export function ProductsPage() {
               <TriangleAlert />
             </span>
             <h2>{t('supplierProducts.errorTitle')}</h2>
-            <p>{t('supplierProducts.loadError')}</p>
+            <p>{loadError ?? t('supplierProducts.loadError')}</p>
             <Button
               type="button"
               variant="outline"
               onClick={() => {
                 setLoading(true)
-                setLoadError(false)
+                setLoadError(null)
                 setReloadKey((key) => key + 1)
               }}
             >
@@ -756,6 +794,12 @@ export function ProductsPage() {
         product={editing}
         onOpenChange={setSheetOpen}
         onSaved={handleSaved}
+        onError={(error) =>
+          showToast(
+            apiErrorMessage(error, t('supplierProducts.saveError')),
+            'error',
+          )
+        }
       />
 
       <AlertDialog

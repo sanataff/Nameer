@@ -4,6 +4,7 @@ import {
   PRODUCT_AVAILABILITIES,
   PRODUCT_CATEGORIES,
 } from '../../models/Product.js'
+import { paginationQuery } from '../catalog/list-query.js'
 
 export const localizedNameSchema = z.object({
   en: z.string().trim().min(1).max(80),
@@ -42,6 +43,8 @@ export const productIdParamSchema = z.object({
     { message: 'productId must be a valid MongoDB ObjectId' },
   ),
 }).strict()
+
+export const listOwnProductsQuerySchema = z.object(paginationQuery)
 
 export type CreateProductInput = z.infer<typeof createProductSchema>
 export type UpdateProductInput = z.infer<typeof updateProductSchema>

@@ -2,8 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { LoaderCircle, Package, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  createProduct,
-  updateProduct,
+  useProductsApi,
   type Product,
   type ProductCategory,
 } from '@/api/products'
@@ -39,7 +38,8 @@ interface ProductSheetProps {
   /** `null` opens the "add product" form. */
   product: Product | null
   onOpenChange: (open: boolean) => void
-  onSaved: (product: Product) => void
+  onSaved: (product: Product) => void | Promise<void>
+  onError: (error: unknown) => void
 }
 
 /**
@@ -51,6 +51,7 @@ export function ProductSheet({
   product,
   onOpenChange,
   onSaved,
+  onError,
 }: ProductSheetProps) {
   const { t, i18n } = useTranslation()
   const language: Language =
@@ -104,6 +105,7 @@ export function ProductSheet({
           product={product}
           language={language}
           onSaved={onSaved}
+          onError={onError}
           onCancel={() => onOpenChange(false)}
         />
       </SheetContent>
@@ -115,14 +117,17 @@ function ProductForm({
   product,
   language,
   onSaved,
+  onError,
   onCancel,
 }: {
   product: Product | null
   language: Language
-  onSaved: (product: Product) => void
+  onSaved: (product: Product) => void | Promise<void>
+  onError: (error: unknown) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const { createProduct, updateProduct } = useProductsApi()
   const [name, setName] = useState(product ? product.name[language] : '')
   const [description, setDescription] = useState(
     product ? product.description[language] : '',
@@ -193,7 +198,9 @@ function ProductForm({
       const saved = product
         ? await updateProduct(product.id, input)
         : await createProduct(input)
-      onSaved(saved)
+      await onSaved(saved)
+    } catch (error) {
+      onError(error)
     } finally {
       setSaving(false)
     }

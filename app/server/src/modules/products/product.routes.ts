@@ -9,17 +9,32 @@ import {
   createProductHandler,
   deleteProductHandler,
   getProductHandler,
+  listMyProductsHandler,
   updateProductHandler,
 } from './product.controller.js'
 import { getProductReviewsHandler } from '../reviews/reviews.controller.js'
 import { listProductReviewsQuerySchema } from '../reviews/reviews.schema.js'
 import {
   createProductSchema,
+  listOwnProductsQuerySchema,
   productIdParamSchema,
   updateProductSchema,
 } from './product.schema.js'
 
 export const productRouter = Router()
+
+// Keep `/me` before `/:productId`; otherwise Express treats "me" as an ID.
+productRouter.get(
+  '/me',
+  (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store')
+    next()
+  },
+  requireUser,
+  requireRole('producer'),
+  validate({ query: listOwnProductsQuerySchema }),
+  listMyProductsHandler,
+)
 
 productRouter.post(
   '/',
