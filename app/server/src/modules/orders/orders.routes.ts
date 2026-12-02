@@ -13,6 +13,8 @@ import {
   patchOrderStatus,
   postOrder,
 } from './orders.controller.js'
+import { postOrderReview } from '../reviews/reviews.controller.js'
+import { createReviewSchema } from '../reviews/reviews.schema.js'
 
 export const ordersRouter = Router()
 
@@ -30,6 +32,14 @@ ordersRouter.get(
   requireRole('cafe', 'producer'),
   validate({ query: listOrdersQuerySchema }),
   getOrders,
+)
+
+ordersRouter.post(
+  '/:orderId/review',
+  requireUser,
+  requireRole('cafe'),
+  validate({ params: orderIdParamSchema, body: createReviewSchema }),
+  postOrderReview,
 )
 
 ordersRouter.get(

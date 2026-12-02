@@ -26,10 +26,24 @@ function serializeProduct(product: {
   return product.toJSON()
 }
 
-async function findOwnedProduct(
+export async function getVisibleProduct(
   productId: string,
-  producer: ProductRequestUser,
+  viewer?: ProductRequestUser,
 ) {
+  const product = await findProductById(productId)
+
+  if (viewer?.role === 'producer') {
+    if (String(product.producerId) !== viewer.id) {
+      throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
+    }
+  } else if (viewer?.role !== 'admin' && product.availability !== 'available') {
+    throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
+  }
+
+  return product
+}
+
+async function findProductById(productId: string) {
   if (!Types.ObjectId.isValid(productId)) {
     throw ApiError.badRequest(
       'productId must be a valid MongoDB ObjectId',
@@ -42,6 +56,14 @@ async function findOwnedProduct(
     throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
   }
 
+  return product
+}
+
+async function findOwnedProduct(
+  productId: string,
+  producer: ProductRequestUser,
+) {
+  const product = await findProductById(productId)
   if (String(product.producerId) !== producer.id) {
     throw ApiError.forbidden(
       'You do not own this product',
@@ -75,28 +97,7 @@ export async function getProductById(
   productId: string,
   viewer?: ProductRequestUser,
 ): Promise<object> {
-  if (!Types.ObjectId.isValid(productId)) {
-    throw ApiError.badRequest(
-      'productId must be a valid MongoDB ObjectId',
-      'INVALID_PRODUCT_ID',
-    )
-  }
-
-  const product = await Product.findById(productId)
-  if (!product) {
-    throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
-  }
-
-  if (viewer?.role === 'producer') {
-    if (String(product.producerId) !== viewer.id) {
-      throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
-    }
-  } else if (viewer?.role === 'admin') {
-    // Administrators may retrieve products for moderation.
-  } else if (product.availability !== 'available' || !await isProducerApproved(product.producerId)) {
-    throw ApiError.notFound('Product not found', 'PRODUCT_NOT_FOUND')
-  }
-
+  const product = await getVisibleProduct(productId, viewer)
   return serializeProduct(product)
 }
 
