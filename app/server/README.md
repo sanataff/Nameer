@@ -335,6 +335,30 @@ use the café User ID from authentication.
 
 A café without orders receives a zero active count and two empty arrays.
 
+## Admin dashboard
+
+`GET /api/v1/dashboards/admin` requires an active admin account and returns
+`200 OK`, `{ data }`, and `Cache-Control: no-store`.
+
+- `totalAccounts` includes every User, including admins. `accountCountsByStatus`
+  uses account access statuses `active` and `suspended`.
+- `approvedProducers` counts approved Producer profiles with an owner User ID.
+  `pendingVerificationApplications` counts current submitted applications
+  with an application ID and pending status.
+- `totalOrders` counts every stored order. `orderCountsByStatus` includes all
+  seven stored order statuses. Both status distributions include zero buckets.
+- `completedOrderValue` sums stored `totalAmount` for completed orders across
+  all dates, including completed orders without `completedAt`. The `currency`
+  field is `SAR`. The sum represents order value rather than payment settlement.
+- `recentStores` contains up to five producer and café accounts, with `id`,
+  `businessName`, `role`, account `status`, and `createdAt`.
+- `recentOrders` contains up to five orders, with `id`, `cafeName`, `status`,
+  `totalAmount`, and `createdAt`. Café names come from the linked café account.
+
+Both lists sort newest first with IDs breaking creation-time ties. Names use
+current business profile names or `null` when unavailable. An empty dataset
+returns zero totals and empty recent lists.
+
 ## Notifications
 
 `GET /api/v1/notifications` lists notifications for the signed-in user. It
