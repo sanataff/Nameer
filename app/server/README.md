@@ -143,6 +143,17 @@ use `Cache-Control: no-store`.
 - `404 NOTIFICATION_NOT_FOUND` for a missing notification or one owned by
   another user.
 
+### Mark all notifications as read
+
+`PATCH /api/v1/notifications/read-all` requires the same authentication as
+the list endpoint and needs no request body. It sets `readAt` on unread
+notifications for the signed-in user and preserves existing read timestamps.
+
+The endpoint returns `200 OK` with `Cache-Control: no-store` and the number of
+notifications updated, for example `{ "data": { "updatedCount": 3 } }`.
+When there are no unread notifications, it returns
+`{ "data": { "updatedCount": 0 } }` with the same status.
+
 ## Current user
 
 `GET /api/v1/users/me` reads the signed-in user's account. `PATCH
