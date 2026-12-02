@@ -1,19 +1,41 @@
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
-import { Notification } from '../../models/Notification.js'
+import { Notification, type NotificationDocument } from '../../models/Notification.js'
 import type { ListNotificationsQuery } from './notifications.schema.js'
 
-export async function listNotifications(userId: string, { page, limit }: ListNotificationsQuery) {
+const notificationProjection = '_id type orderId verificationApplicationId createdAt readAt'
+
+type NotificationResponseFields = Pick<
+  NotificationDocument,
+  '_id' | 'type' | 'orderId' | 'verificationApplicationId' | 'createdAt' | 'readAt'
+>
+
+function serializeNotification(notification: NotificationResponseFields) {
+  return {
+    id: String(notification._id),
+    type: notification.type,
+    orderId: notification.orderId?.toString() ?? null,
+    verificationApplicationId: notification.verificationApplicationId?.toString() ?? null,
+    createdAt: notification.createdAt.toISOString(),
+    readAt: notification.readAt?.toISOString() ?? null,
+  }
+}
+
+function getRecipientId(userId: string) {
   if (!Types.ObjectId.isValid(userId)) {
     throw ApiError.badRequest('user_id is invalid', 'INVALID_USER_ID')
   }
 
-  const filter = { recipientId: new Types.ObjectId(userId) }
+  return new Types.ObjectId(userId)
+}
+
+export async function listNotifications(userId: string, { page, limit }: ListNotificationsQuery) {
+  const filter = { recipientId: getRecipientId(userId) }
   const skip = (page - 1) * limit
   const total = await Notification.countDocuments(filter)
   const notifications = skip < total
     ? await Notification.find(filter)
-      .select('_id type orderId verificationApplicationId createdAt readAt')
+      .select(notificationProjection)
       .sort({ createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(limit)
@@ -21,14 +43,22 @@ export async function listNotifications(userId: string, { page, limit }: ListNot
     : []
 
   return {
-    data: notifications.map((notification) => ({
-      id: String(notification._id),
-      type: notification.type,
-      orderId: notification.orderId?.toString() ?? null,
-      verificationApplicationId: notification.verificationApplicationId?.toString() ?? null,
-      createdAt: notification.createdAt.toISOString(),
-      readAt: notification.readAt?.toISOString() ?? null,
-    })),
+    data: notifications.map(serializeNotification),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
   }
+}
+
+export async function markNotificationRead(userId: string, notificationId: string) {
+  const filter = { _id: new Types.ObjectId(notificationId), recipientId: getRecipientId(userId) }
+  // Only an unread record can be updated, so concurrent requests preserve the first timestamp.
+  const updated = await Notification.findOneAndUpdate(
+    { ...filter, readAt: null },
+    { $set: { readAt: new Date() } },
+    { returnDocument: 'after' },
+  ).select(notificationProjection).lean()
+
+  const notification = updated ?? await Notification.findOne(filter).select(notificationProjection).lean()
+  if (!notification) throw ApiError.notFound('Notification not found', 'NOTIFICATION_NOT_FOUND')
+
+  return serializeNotification(notification)
 }
