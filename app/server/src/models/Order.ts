@@ -48,6 +48,7 @@ const orderSchema = new Schema(
     payment: { type: String, enum: [...ORDER_PAYMENT_METHODS], required: true },
     // Optional: the checkout screen does not collect a delivery time or note.
     deliveryAt: { type: Date },
+    completedAt: { type: Date },
     note: { type: localizedTextSchema },
     status: { type: String, enum: orderStatuses, default: 'placed', required: true },
   },
@@ -63,6 +64,7 @@ orderSchema.pre('validate', function () {
 
 orderSchema.index({ cafeId: 1, createdAt: -1 })
 orderSchema.index({ producerId: 1, createdAt: -1 })
+orderSchema.index({ producerId: 1, status: 1, completedAt: 1 })
 
 export type OrderDocument = HydratedDocument<InferSchemaType<typeof orderSchema>>
 

@@ -119,13 +119,11 @@ error response.
 
 - `POST /api/v1/products` requires a mocked or real authenticated `producer`.
   Ownership is derived from `req.user.id`; client ownership fields are rejected.
-- Creation is fail-closed until the existing producer profile exposes
-  `approvalStatus: "approved"`. Draft/publication status is not implemented
-  because no agreed field or enum exists.
+- Product creation requires an approved Producer record linked to the authenticated User ID, even when creating an unavailable product.
 - `GET /api/v1/products/:productId` uses MongoDB ObjectIds.
 - Producers can retrieve their own products.
 - Administrators can retrieve products.
-- Anonymous users and cafés receive only currently available products.
+- Anonymous users and cafés receive only available products from approved producers.
 - Unavailable listings and foreign producer listings return `404`.
 - `PATCH /api/v1/products/:productId` validates partial changes and returns
   `{ product }`. An unapproved producer cannot set or retain `available`
@@ -136,12 +134,11 @@ error response.
 
 ### Producer product API reference
 
-Protected creation, update, and delete operations require:
+Protected creation, update, and delete operations require producer authentication. Use the local User ObjectId of an approved Producer record for these development examples. The legacy mock approval header does not grant listing eligibility:
 
 ```text
-x-mock-user-id: producer-a
+x-mock-user-id: 507f1f77bcf86cd799439011
 x-mock-role: producer
-x-mock-approval-status: approved
 ```
 
 In development/test, use `x-mock-user-id` values to represent separate
@@ -154,9 +151,8 @@ Example creation request:
 ```http
 POST /api/v1/products
 Content-Type: application/json
-x-mock-user-id: producer-a
+x-mock-user-id: 507f1f77bcf86cd799439011
 x-mock-role: producer
-x-mock-approval-status: approved
 
 {
   "name": { "en": "Chocolate cookies", "ar": "كوكيز الشوكولاتة" },
@@ -191,9 +187,8 @@ Example partial update:
 ```http
 PATCH /api/v1/products/507f1f77bcf86cd799439012
 Content-Type: application/json
-x-mock-user-id: producer-a
+x-mock-user-id: 507f1f77bcf86cd799439011
 x-mock-role: producer
-x-mock-approval-status: approved
 
 { "price": 25, "availability": "unavailable" }
 ```
@@ -228,10 +223,9 @@ Visibility and ownership rules:
 - Ownership is derived from the authenticated `req.user.id`.
 - A producer can retrieve only their own product by item ID.
 - Administrators can retrieve products for moderation.
-- Cafés and anonymous users can retrieve only available products.
+- Cafés and anonymous users can retrieve only available products from approved producers.
 - Unavailable and foreign producer products return `404`.
-- Approved status is read from the existing producer profile
-  `approvalStatus: "approved"`; no separate approval model is created.
+- Approval comes from the persisted Producer record linked by its owner User ID.
 - A separate publication/draft status is not yet agreed and is not implemented.
 
 Common errors use:
@@ -264,8 +258,6 @@ Remaining integration requirements:
 - Replace the frontend localStorage product API with authenticated API calls
   and handle the `{ product }` and `{ deleted: true, id }` response shapes.
 - Replace mock `p-*` frontend IDs with MongoDB ObjectIds.
-- Wire real profile approval and publication-status fields agreed with the
-  profile team; publication remains fail-closed for missing approval.
 - Add the agreed producer catalogue collection endpoint only if the team
   adopts one; it is not currently required by these item endpoints.
 - Resolve or document order reference handling before deletion is used against

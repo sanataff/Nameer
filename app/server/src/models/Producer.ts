@@ -1,5 +1,6 @@
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose'
 import { localizedTextSchema } from './LocalizedText.js'
+import { producerVerificationSchema, verificationStatuses } from './ProducerVerification.js'
 
 /**
  * Public catalog profile for a producer.
@@ -28,16 +29,19 @@ const producerSchema = new Schema(
     rating: { type: Number, min: 0, max: 5, default: 0 },
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected'],
+      enum: verificationStatuses,
       default: 'pending',
       required: true,
       index: true,
     },
     email: { type: String, select: false },
     verificationDocuments: { type: [String], select: false, default: [] },
+    verificationApplication: { type: producerVerificationSchema, select: false },
   },
   { timestamps: true },
 )
+
+producerSchema.index({ 'verificationApplication._id': 1 }, { unique: true, sparse: true })
 
 export type ProducerDocument = HydratedDocument<InferSchemaType<typeof producerSchema>>
 
