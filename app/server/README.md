@@ -196,6 +196,21 @@ Successful responses return `200 OK` with `Cache-Control: no-store`:
 - `409 VERIFICATION_REVIEW_CONFLICT` when the current application has already
   been reviewed, including when another review won a concurrent decision.
 
+### Verification decision notifications
+
+After an admin's decision is saved, the submitting producer receives
+`verification_approved` or `verification_rejected`. The recipient is the
+producer profile's owner User ID. The notification links to the application
+ID and carries no submitted documents, reviewer details, or review reason.
+The unique recipient-and-event index prevents duplicate delivery using
+`verification:<applicationId>:<status>` as the event ID.
+
+The notification is a separate write, as with order notifications. If it
+fails, the server logs the event ID and still returns the saved decision.
+There is no retry or backfill, so insertion failures or process interruptions
+can leave a saved decision without a notification. Pending submissions do not
+trigger notifications.
+
 ## Orders
 
 All order endpoints require a signed-in active account. Only cafés can place

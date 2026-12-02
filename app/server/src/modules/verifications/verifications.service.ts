@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/ApiError.js'
 import { Producer } from '../../models/Producer.js'
 import type { ProducerVerification } from '../../models/ProducerVerification.js'
 import { producerVerificationDetailsSchema } from '../auth/auth.schema.js'
+import { createNotification } from '../notifications/notifications.service.js'
 import type { z } from 'zod'
 import type { ListVerificationsQuery, ReviewVerificationInput, submitVerificationSchema } from './verifications.schema.js'
 
@@ -24,7 +25,7 @@ export async function reviewVerification(applicationId: string, adminId: string,
         'verificationApplication.review': { reviewerId, reviewedAt, reason },
       },
     },
-    { returnDocument: 'after', runValidators: true, projection: { _id: 1 } },
+    { returnDocument: 'after', runValidators: true, projection: { ownerId: 1 } },
   )
 
   if (!updated) {
@@ -32,6 +33,21 @@ export async function reviewVerification(applicationId: string, adminId: string,
       throw ApiError.notFound('Verification application not found', 'VERIFICATION_APPLICATION_NOT_FOUND')
     }
     throw ApiError.conflict('Verification application already reviewed', 'VERIFICATION_REVIEW_CONFLICT')
+  }
+
+  const eventId = `verification:${id}:${status}`
+  try {
+    if (!updated.ownerId) throw new Error('Verification application has no producer owner')
+
+    await createNotification({
+      recipientId: updated.ownerId,
+      eventId,
+      type: `verification_${status}`,
+      verificationApplicationId: id,
+    })
+  } catch {
+    // The review has already been saved. Keep the successful review response.
+    console.error(`[notifications] Could not save notification for ${eventId}`)
   }
 
   return {
