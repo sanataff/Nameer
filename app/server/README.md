@@ -41,6 +41,34 @@ curl 'http://localhost:4000/api/v1/products?q=sourdough&category=bakery&city=Riy
 curl 'http://localhost:4000/api/v1/producers?page=1&limit=12'
 ```
 
+## Producer verification storage
+
+A producer can store one current `verificationApplication` with its own
+MongoDB ObjectId. Existing producer records can omit it. The application
+stores a snapshot of the producer authorization and health certificate fields
+already collected during onboarding. Its ID can be used as a notification's
+`verificationApplicationId`.
+
+The application defaults to `pending` and records `submittedAt`. A decision
+of `approved` or `rejected` requires a review with the admin's User ID, review
+time, and a trimmed reason of 1–1,000 characters. The whole application is
+excluded from default queries. Existing public API responses continue to
+select only their public fields.
+
+The planned submission endpoint will accept one pending application at a
+time. Rejected producers can resubmit by replacing the current snapshot with
+a new application and ID. Approved producers cannot resubmit through that
+flow. Prior applications will have no history collection. These transition
+rules require conditional writes in the future service. The storage schema
+validates the application shape.
+
+`Producer.status` is the intended listing eligibility field and is separate
+from `User.status`, which controls account access. This storage step leaves
+the existing eligibility checks and catalog profile edit behavior in place.
+Before enabling submission and review, reconcile the catalog edit's reset to
+`pending` with the current application state and update product eligibility
+to use `Producer.status`.
+
 ## Orders
 
 All order endpoints require a signed-in active account. Only cafés can place
