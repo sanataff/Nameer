@@ -283,6 +283,39 @@ write, the server logs the event ID and returns the successful order response.
 There is no automatic retry or backfill, so an insert failure or a process
 interruption between the writes can leave a saved order without a notification.
 
+## Producer dashboard
+
+`GET /api/v1/dashboards/producer` requires an active producer account. It
+returns `200 OK` with `{ data }` and `Cache-Control: no-store`. All order and
+product queries use the User ID from authentication.
+
+- `businessName` is the producer catalog's localized name (`en` and `ar`),
+  or `null` when there is no catalog profile.
+- `currency` is `SAR`, the assumed currency for all stored order amounts.
+- `reportingPeriod` gives the current month-to-date UTC instants `start` and
+  `end` and the `Asia/Riyadh` time zone. The start is inclusive and the
+  end is exclusive.
+- `monthlyRevenue` sums persisted `Order.totalAmount` for orders completed
+  within that period. This measures completed order value. Payment settlement
+  is outside the calculation. `completedOrdersThisMonth` counts the same orders.
+- `revenueChangePercent` compares against the previous month's equivalent local
+  day and time. If the previous month lacks that date, the comparison uses the
+  full previous month. The value is `null` when the prior total is zero or
+  absent.
+- `salesByDay` contains seven `{ date, amount }` buckets, oldest first, from
+  six Riyadh calendar days ago through today. Dates use `YYYY-MM-DD` and
+  days with no completed value have amount `0`.
+- `monthlyTarget` is `null`.
+- `recentProducts` contains up to three products, newest by creation time,
+  with `id`, localized `name`, `category`, `price`, `quantity`, and
+  `availability`. Unavailable products are included for the owner.
+
+The order status update writes `completedAt` together with the successful
+transition to `completed`. Historical orders without that field are excluded
+from all dashboard date-based counts, sums, and comparisons. Their completion
+dates are unknown. Accounts without data receive zero totals, seven zero
+sales buckets, and an empty product list.
+
 ## Notifications
 
 `GET /api/v1/notifications` lists notifications for the signed-in user. It

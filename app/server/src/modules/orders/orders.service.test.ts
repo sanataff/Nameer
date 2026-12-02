@@ -313,8 +313,16 @@ test('notifies the correct recipients only after authorized status changes are s
   const notify = t.mock.method(Notification, 'create', async (_input: unknown) => {})
 
   orderModel.findById = async () => fakeOrder()
-  orderModel.findOneAndUpdate = async (_filter, update) =>
-    fakeOrder({ status: (update as { $set: { status: string } }).$set.status })
+  orderModel.findOneAndUpdate = async (_filter, update) => {
+    const changes = (update as { $set: { status: string; completedAt?: Date } }).$set
+    if (changes.status === 'completed') {
+      assert.deepEqual(_filter, { _id: orderId, status: 'ready' })
+      assert.ok(changes.completedAt instanceof Date)
+    } else {
+      assert.equal('completedAt' in changes, false)
+    }
+    return fakeOrder(changes)
+  }
 
   try {
     const accepted = await transitionOrderStatus(String(orderId), 'accepted', producerUser)

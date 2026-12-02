@@ -212,7 +212,7 @@ export async function transitionOrderStatus(
 
   const updatedOrder = await Order.findOneAndUpdate(
     { _id: order._id, status: order.status },
-    { $set: { status: nextStatus } },
+    { $set: { status: nextStatus, ...(nextStatus === 'completed' ? { completedAt: new Date() } : {}) } },
     { new: true, runValidators: true },
   )
 
