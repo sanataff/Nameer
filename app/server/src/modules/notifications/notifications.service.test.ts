@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Types } from 'mongoose'
 import { Notification } from '../../models/Notification.js'
-import { listNotificationsQuerySchema } from './notifications.schema.js'
-import { listNotifications } from './notifications.service.js'
+import { listNotificationsQuerySchema, notificationIdParamSchema } from './notifications.schema.js'
+import { listNotifications, markNotificationRead } from './notifications.service.js'
 
 test('validates notification pagination and rejects other query fields', () => {
   assert.deepEqual(listNotificationsQuerySchema.parse({}), { page: 1, limit: 12 })
@@ -62,4 +62,96 @@ test('returns a valid empty page for a recipient with no notifications', async (
     meta: { page: 1, limit: 12, total: 0, totalPages: 0 },
   })
   assert.equal(find.mock.callCount(), 0)
+})
+
+test('validates notification IDs as MongoDB ObjectIds', () => {
+  const notificationId = String(new Types.ObjectId())
+  assert.deepEqual(notificationIdParamSchema.parse({ notificationId }), { notificationId })
+  assert.equal(notificationIdParamSchema.safeParse({ notificationId: 'bad-id' }).success, false)
+})
+
+type NotificationMatch = { _id: Types.ObjectId; recipientId: Types.ObjectId }
+type ReadUpdate = { $set: { readAt: Date } }
+
+test('marks only an owned, unread notification and preserves the first read time', async (t) => {
+  const recipientId = new Types.ObjectId()
+  const notificationId = new Types.ObjectId()
+  const orderId = new Types.ObjectId()
+  const createdAt = new Date('2026-12-02T10:00:00Z')
+  const stored = {
+    _id: notificationId,
+    recipientId,
+    orderId,
+    type: 'order_placed',
+    eventId: 'internal',
+    createdAt,
+    readAt: null as Date | null,
+  }
+  const match = { _id: notificationId, recipientId }
+  const find = Notification.findOne.bind(Notification)
+
+  t.mock.method(Notification, 'findOneAndUpdate', (filter: NotificationMatch, changes: ReadUpdate, options: unknown) => {
+    assert.deepEqual(filter, { ...match, readAt: null })
+    assert.deepEqual(options, { returnDocument: 'after' })
+    assert.ok(changes.$set.readAt instanceof Date)
+    const query = find(filter)
+    t.mock.method(query, 'exec', async () => {
+      if (stored.readAt) return null
+      stored.readAt = changes.$set.readAt
+      return stored
+    })
+    return query
+  })
+  const fallback = t.mock.method(Notification, 'findOne', (filter: NotificationMatch) => {
+    assert.deepEqual(filter, match)
+    const query = find(filter)
+    t.mock.method(query, 'exec', async () => stored)
+    return query
+  })
+
+  const first = await markNotificationRead(String(recipientId), String(notificationId))
+  assert.ok(stored.readAt instanceof Date)
+  assert.deepEqual(first, {
+    id: String(notificationId),
+    type: 'order_placed',
+    orderId: String(orderId),
+    verificationApplicationId: null,
+    createdAt: createdAt.toISOString(),
+    readAt: stored.readAt.toISOString(),
+  })
+  assert.equal(fallback.mock.callCount(), 0)
+  assert.deepEqual(await markNotificationRead(String(recipientId), String(notificationId)), first)
+  assert.equal(fallback.mock.callCount(), 1)
+})
+
+test('returns the same 404 for missing and foreign notifications', async (t) => {
+  const recipientId = new Types.ObjectId()
+  const foreignId = new Types.ObjectId()
+  const missingId = new Types.ObjectId()
+  const find = Notification.findOne.bind(Notification)
+  const foreignNotification = { _id: foreignId, recipientId: new Types.ObjectId() }
+
+  t.mock.method(Notification, 'findOneAndUpdate', (filter: NotificationMatch) => {
+    assert.deepEqual(filter.recipientId, recipientId)
+    const query = find(filter)
+    t.mock.method(query, 'exec', async () => null)
+    return query
+  })
+  t.mock.method(Notification, 'findOne', (filter: NotificationMatch) => {
+    assert.deepEqual(filter.recipientId, recipientId)
+    const query = find(filter)
+    t.mock.method(query, 'exec', async () => (
+      foreignNotification._id.equals(filter._id) && foreignNotification.recipientId.equals(filter.recipientId)
+        ? foreignNotification
+        : null
+    ))
+    return query
+  })
+
+  for (const id of [missingId, foreignId]) {
+    await assert.rejects(markNotificationRead(String(recipientId), String(id)), {
+      statusCode: 404,
+      code: 'NOTIFICATION_NOT_FOUND',
+    })
+  }
 })
