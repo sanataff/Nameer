@@ -74,6 +74,21 @@ function mapOrder(response: SupplierOrderResponse): SupplierOrder {
 export function useOrdersApi() {
   const request = useApi()
 
+  const createOrder = useCallback(
+    async (input: {
+      items: Array<{ productId: string; quantity: number }>
+      address: string
+      payment: 'mada' | 'cash'
+    }): Promise<SupplierOrder> => {
+      const response = await request<{ data: SupplierOrderResponse }>('/orders', {
+        method: 'POST',
+        body: input,
+      })
+      return mapOrder(response.data)
+    },
+    [request],
+  )
+
   const listSupplierOrders = useCallback(async (): Promise<SupplierOrder[]> => {
     const firstPage = await request<SupplierOrderListResponse>(
       `/orders?page=1&limit=${PAGE_SIZE}`,
@@ -102,6 +117,20 @@ export function useOrdersApi() {
     [request],
   )
 
-  return { listSupplierOrders, updateOrderStatus }
+  const createOrderReview = useCallback(
+    async (
+      orderId: string,
+      input: { rating: number; comment?: string },
+    ): Promise<{ id: string }> => {
+      const response = await request<{ data: { id: string } }>(
+        `/orders/${encodeURIComponent(orderId)}/review`,
+        { method: 'POST', body: input },
+      )
+      return response.data
+    },
+    [request],
+  )
+
+  return { createOrder, listSupplierOrders, updateOrderStatus, createOrderReview }
 }
 

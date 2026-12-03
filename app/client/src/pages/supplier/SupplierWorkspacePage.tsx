@@ -15,7 +15,6 @@ import NominationSheet, {
 } from '@/pages/supplier/orders/NominationSheet'
 import SupplierHeader from './SuplierHeader'
 import { AppShell } from '@/components/AppShell'
-import { Badge } from '@/components/ui/badge'
 import {
   SidebarInset,
   SidebarProvider,
@@ -154,7 +153,6 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
                       <h1>{businessName || t('supplierDashboard.defaultBusinessName')}</h1>
                       <p>{t('supplierDashboard.subtitle')}</p>
                     </div>
-                    <Badge variant="secondary">{t('supplierDashboard.demoData')}</Badge>
                   </header>
 
                   <section

@@ -1,19 +1,58 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import CustomOrderCTA from './CustomOrderCTA'
-import ProductCard, { mockProducts } from './ProductCard'
+import ProductCard, { type DessertProduct } from './ProductCard'
 import ReviewsSection from './ReviewsSection'
 import { Navbar } from '../shoppingCart/Navbar'
 import { useCart } from '../shoppingCart/cart-context'
 import { mergeCartItems } from '../shoppingCart/cart-data'
+import { listCatalogProducts, type CatalogProduct } from '@/api/catalog'
 import './browseProducts.css'
 
 export default function BrowseProductsPage() {
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
+  const [products, setProducts] = useState<CatalogProduct[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const { setItems } = useCart()
-  const filteredProducts = mockProducts.filter((product) =>
-    `${product.name} ${product.description}`.includes(search.trim()),
-  )
+
+  useEffect(() => {
+    let active = true
+    const timer = window.setTimeout(async () => {
+      if (active) {
+        setLoading(true)
+        setError('')
+      }
+      try {
+        const response = await listCatalogProducts({
+          page: 1,
+          limit: 50,
+          q: search.trim() || undefined,
+          sort: 'newest',
+        })
+        if (active) setProducts(response.data)
+      } catch {
+        if (active) setError('تعذر تحميل المنتجات. تحقق من الاتصال وحاول مرة أخرى.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }, 250)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [search])
+
+  const visibleProducts = useMemo<DessertProduct[]>(() =>
+    products.map((product) => ({
+      id: product.id,
+      name: product.name.ar,
+      description: product.description.ar,
+      price: product.price,
+      image: '',
+      style: product.category,
+    })),
+  [products])
 
   return (
     <div className="browse-products-page" dir="rtl" lang="ar">
@@ -26,7 +65,7 @@ export default function BrowseProductsPage() {
             <p>تصفح المنتجات والأسعار</p>
           </div>
           <span className="browse-products-count">
-            {filteredProducts.length.toLocaleString('ar-SA')} منتجات
+            {visibleProducts.length.toLocaleString('ar-SA')} منتجات
           </span>
         </header>
 
@@ -44,15 +83,19 @@ export default function BrowseProductsPage() {
           </div>
         )}
 
-        {filteredProducts.length > 0 ? (
+        {loading ? (
+          <div className="browse-products-empty" role="status">جارٍ تحميل المنتجات...</div>
+        ) : error ? (
+          <div className="browse-products-empty" role="alert">{error}</div>
+        ) : visibleProducts.length > 0 ? (
           <section className="browse-products-grid" aria-label="منتجات حلويات ليلى">
-            {filteredProducts.map((product) => (
+            {visibleProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 onAdd={() => {
                   setItems((current) => mergeCartItems(current, [{
-                    id: `layla-${product.id}`,
+                    id: product.id,
                     name: product.name,
                     business: 'حلويات ليلى',
                     unitPrice: product.price,
@@ -76,7 +119,11 @@ export default function BrowseProductsPage() {
         )}
 
         <CustomOrderCTA />
-        <ReviewsSection />
+        <ReviewsSection
+          key={visibleProducts[0]?.id ?? 'no-product'}
+          productId={visibleProducts[0]?.id}
+          productName={visibleProducts[0]?.name}
+        />
       </main>
       <footer className="browse-products-footer">
         <span className="browse-products-footer-mark" aria-hidden="true">ل</span>

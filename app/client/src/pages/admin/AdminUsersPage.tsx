@@ -229,6 +229,9 @@ export function AdminUsersPage() {
 
     try {
       const updated = await updateUser(editingUser.id, {
+        name: editingUser.name,
+        email: editingUser.email,
+        phone,
         role: roleValue,
         profile: { phone },
       })
