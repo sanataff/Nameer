@@ -5,6 +5,7 @@ import { producersRouter } from './modules/catalog/producers.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { productRouter } from './modules/products/product.routes.js'
 import { usersRouter } from './modules/users/users.routes.js'
+import { adminUsersRouter } from './modules/users/admin-users.routes.js'
 import { ordersRouter } from './modules/orders/orders.routes.js'
 import { notificationsRouter } from './modules/notifications/notifications.routes.js'
 import { adminVerificationsRouter } from './modules/verifications/verifications.routes.js'
@@ -32,6 +33,7 @@ v1.use('/product',productRouter )
 v1.use('/producers', producersRouter)
 v1.use('/auth', authRouter)
 v1.use('/users', usersRouter)
+v1.use('/admin/users', adminUsersRouter)
 v1.use('/orders', ordersRouter)
 v1.use('/notifications', notificationsRouter)
 v1.use('/admin/verifications', adminVerificationsRouter)
