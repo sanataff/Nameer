@@ -1,5 +1,5 @@
-import { CafeApplicationDetailPage } from '../../client/src/pages/admin/CafeApplicationDetailPage'
+import { ProducerVerificationDetailPage } from '../../client/src/pages/admin/ProducerVerificationDetailPage'
 
 export default function StoreVerificationDetailRoute() {
-  return <CafeApplicationDetailPage />
+  return <ProducerVerificationDetailPage />
 }

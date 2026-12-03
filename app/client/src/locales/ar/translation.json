@@ -544,44 +544,93 @@
   },
   "storeVerification": {
     "title": "توثيق المتاجر",
-    "description": "راجع طلبات الأسر المنتجة والمقاهي قبل انضمامها إلى Nameer.",
+    "description": "راجع طلبات الأسر المنتجة قبل انضمامها إلى Nameer.",
     "summary": {
-      "label": "ملخص توثيق المتاجر",
-      "total": "حسابات المتاجر"
+      "label": "ملخص توثيق الأسر المنتجة",
+      "total": "الطلبات",
+      "pending": "قيد المراجعة",
+      "approved": "مقبول",
+      "rejected": "مرفوض"
     },
     "openPage": "توثيق المتاجر",
     "demoNote": "تُحفظ بيانات الطلبات التجريبية في هذا المتصفح فقط.",
-    "filtersLabel": "تصفية طلبات المتاجر",
+    "filtersLabel": "تصفية طلبات الأسر المنتجة",
     "filters": {
       "all": "الكل",
-      "supplier": "الأسر المنتجة",
-      "cafe": "الكافيهات",
-      "unverified": "قيد المراجعة"
+      "pending": "قيد المراجعة",
+      "approved": "مقبول",
+      "rejected": "مرفوض"
     },
-    "searchPlaceholder": "ابحث عن متجر",
+    "searchPlaceholder": "ابحث عن الأسر المنتجة",
     "columns": {
-      "name": "اسم المتجر",
-      "type": "النوع",
-      "registered": "تاريخ التسجيل",
+      "name": "الأسرة المنتجة",
+      "city": "المدينة",
+      "submitted": "تاريخ التقديم",
       "actions": "إجراءات المراجعة"
+    },
+    "status": {
+      "pending": "قيد المراجعة",
+      "approved": "مقبول",
+      "rejected": "مرفوض"
     },
     "approve": "قبول",
     "reject": "رفض",
     "approveUser": "قبول {{name}}",
     "rejectUser": "رفض {{name}}",
     "confirm": {
-      "approveTitle": "هل تريد قبول هذا المتجر؟",
-      "approveDescription": "قبول {{name}} وتفعيل حسابه؟",
-      "rejectTitle": "هل تريد رفض هذا المتجر؟",
-      "rejectDescription": "رفض طلب {{name}}؟"
+      "approveTitle": "هل تريد قبول هذه الأسرة المنتجة؟",
+      "approveDescription": "قبول طلب التوثيق من {{name}}؟",
+      "rejectTitle": "هل تريد رفض هذه الأسرة المنتجة؟",
+      "rejectDescription": "رفض طلب التوثيق من {{name}}؟"
     },
+    "reasonLabel": "سبب المراجعة",
+    "reasonPlaceholder": "اشرح القرار. هذا الحقل مطلوب.",
+    "reasonRequired": "يرجى إدخال سبب المراجعة.",
     "processing": "جارٍ التحديث...",
     "viewApplication": "عرض الطلب",
     "viewApplicationForUser": "عرض طلب {{name}}",
-    "approveSuccess": "تم قبول طلب المتجر.",
-    "rejectSuccess": "تم رفض طلب المتجر.",
+    "viewDocument": "عرض الملف",
+    "downloadDocument": "تنزيل",
+    "notProvided": "غير مقدم",
+    "approveSuccess": "تم قبول طلب الأسرة المنتجة.",
+    "rejectSuccess": "تم رفض طلب الأسرة المنتجة.",
     "updateError": "تعذر تحديث هذا الطلب. يرجى المحاولة مرة أخرى.",
-    "empty": "لا توجد طلبات متاجر تطابق البحث."
+    "alreadyReviewed": "تمت مراجعة هذا الطلب بالفعل. تم تحديث القائمة.",
+    "loadError": "تعذر تحميل طلبات الأسر المنتجة.",
+    "empty": "لا توجد طلبات أسر منتجة تطابق البحث.",
+    "authorizationType": "نوع الترخيص",
+    "authorizationNumber": "رقم الترخيص",
+    "authorizationExpiry": "تاريخ انتهاء الترخيص",
+    "healthCertificateNumber": "رقم الشهادة الصحية",
+    "healthCertificateExpiry": "تاريخ انتهاء الشهادة الصحية",
+    "detail": {
+      "title": "طلب الأسرة المنتجة",
+      "pageTitle": "توثيق {{name}}",
+      "description": "راجع ترخيص الأسرة المنتجة وشهادتها الصحية قبل قبول الحساب.",
+      "back": "العودة إلى توثيق المتاجر",
+      "summary": {
+        "label": "ملخص طلب توثيق الأسرة المنتجة",
+        "status": "حالة الطلب",
+        "submitted": "تاريخ التقديم",
+        "city": "المدينة"
+      },
+      "producer": "بيانات الأسرة المنتجة",
+      "producerDescription": "الحساب التجاري الذي قدّم هذا الطلب.",
+      "producerName": "اسم الأسرة المنتجة",
+      "authorization": "الترخيص",
+      "authorizationDescription": "ترخيص التشغيل المقدم من الأسرة المنتجة.",
+      "authorizationDocument": "وثيقة الترخيص",
+      "healthCertificate": "الشهادة الصحية",
+      "healthCertificateDescription": "الشهادة الصحية المقدمة من الأسرة المنتجة.",
+      "healthCertificateDocument": "وثيقة الشهادة الصحية",
+      "review": "المراجعة",
+      "reviewDescription": "قرار الإدارة المسجل لهذا الطلب.",
+      "reviewedAt": "تاريخ المراجعة",
+      "reviewReason": "السبب",
+      "noReview": "لم تتم مراجعة هذا الطلب بعد.",
+      "loadError": "تعذر تحميل طلب التوثيق.",
+      "notFound": "تعذر العثور على طلب التوثيق هذا."
+    }
   },
   "cafeApplication": {
     "title": "طلب المقهى",

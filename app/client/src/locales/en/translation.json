@@ -545,44 +545,93 @@
   },
   "storeVerification": {
     "title": "Store verification",
-    "description": "Review supplier and café applications before they join Nameer.",
+    "description": "Review producer applications before they join Nameer.",
     "summary": {
-      "label": "Store verification summary",
-      "total": "Store accounts"
+      "label": "Producer verification summary",
+      "total": "Applications",
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Rejected"
     },
     "openPage": "Store verification",
     "demoNote": "Example application data is stored in this browser only.",
-    "filtersLabel": "Filter store applications",
+    "filtersLabel": "Filter producer applications",
     "filters": {
       "all": "All",
-      "supplier": "Suppliers",
-      "cafe": "Cafés",
-      "unverified": "Under review"
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Rejected"
     },
-    "searchPlaceholder": "Search stores",
+    "searchPlaceholder": "Search producers",
     "columns": {
-      "name": "Store name",
-      "type": "Type",
-      "registered": "Registration date",
+      "name": "Producer",
+      "city": "City",
+      "submitted": "Submitted",
       "actions": "Review actions"
+    },
+    "status": {
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Rejected"
     },
     "approve": "Approve",
     "reject": "Reject",
     "approveUser": "Approve {{name}}",
     "rejectUser": "Reject {{name}}",
     "confirm": {
-      "approveTitle": "Approve this store?",
-      "approveDescription": "Approve {{name}} and activate its account?",
-      "rejectTitle": "Reject this store?",
-      "rejectDescription": "Reject the application from {{name}}?"
+      "approveTitle": "Approve this producer?",
+      "approveDescription": "Approve the verification application from {{name}}?",
+      "rejectTitle": "Reject this producer?",
+      "rejectDescription": "Reject the verification application from {{name}}?"
     },
+    "reasonLabel": "Review reason",
+    "reasonPlaceholder": "Explain the decision. This is required.",
+    "reasonRequired": "Please provide a review reason.",
     "processing": "Updating...",
     "viewApplication": "View application",
     "viewApplicationForUser": "View {{name}}'s application",
-    "approveSuccess": "Store application approved.",
-    "rejectSuccess": "Store application rejected.",
+    "viewDocument": "View file",
+    "downloadDocument": "Download",
+    "notProvided": "Not provided",
+    "approveSuccess": "Producer application approved.",
+    "rejectSuccess": "Producer application rejected.",
     "updateError": "Could not update this application. Please try again.",
-    "empty": "No store applications match your search."
+    "alreadyReviewed": "This application was already reviewed. The list has been refreshed.",
+    "loadError": "Producer applications could not be loaded.",
+    "empty": "No producer applications match your search.",
+    "authorizationType": "Authorization type",
+    "authorizationNumber": "Authorization number",
+    "authorizationExpiry": "Authorization expiry",
+    "healthCertificateNumber": "Certificate number",
+    "healthCertificateExpiry": "Certificate expiry",
+    "detail": {
+      "title": "Producer application",
+      "pageTitle": "{{name}} verification",
+      "description": "Review the producer's authorization and health certificate before approving the account.",
+      "back": "Back to store verification",
+      "summary": {
+        "label": "Producer verification application summary",
+        "status": "Application status",
+        "submitted": "Submitted",
+        "city": "City"
+      },
+      "producer": "Producer details",
+      "producerDescription": "The business account that submitted this application.",
+      "producerName": "Producer name",
+      "authorization": "Authorization",
+      "authorizationDescription": "The producer's submitted operating authorization.",
+      "authorizationDocument": "Authorization document",
+      "healthCertificate": "Health certificate",
+      "healthCertificateDescription": "The producer's submitted health certificate.",
+      "healthCertificateDocument": "Health certificate document",
+      "review": "Review",
+      "reviewDescription": "The admin decision recorded for this application.",
+      "reviewedAt": "Reviewed at",
+      "reviewReason": "Reason",
+      "noReview": "This application has not been reviewed yet.",
+      "loadError": "The verification application could not be loaded.",
+      "notFound": "This verification application could not be found."
+    }
   },
   "cafeApplication": {
     "title": "Café application",
