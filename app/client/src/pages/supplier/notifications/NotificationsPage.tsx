@@ -2,12 +2,16 @@ import { CreditCard, PackageCheck, ShoppingBag, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/ui/card'
 
-const notificationItems = [
-  { title: 'newOrderTitle', description: 'newOrderDescription', Icon: ShoppingBag },
-  { title: 'orderCompletedTitle', description: 'orderCompletedDescription', Icon: PackageCheck },
-  { title: 'paymentReminderTitle', description: 'paymentReminderDescription', Icon: CreditCard },
-  { title: 'newRatingTitle', description: 'newRatingDescription', Icon: Star },
-] as const
+// TODO(api-integration): Replace this static list with
+//   GET   /api/v1/notifications?page&limit
+//   PATCH /api/v1/notifications/:notificationId/read
+//   PATCH /api/v1/notifications/read-all
+// Items are { id, type, orderId, verificationApplicationId, createdAt, readAt }
+// with no title/body, so map `type` (`order_*`, `verification_*`) to the
+// translation keys/icons below and show unread when `readAt` is null. Use the
+// `meta` pagination fields, mark read on open, and refresh the unread badge.
+// Consider adding title/body to the backend response for localized text.
+
 
 export function NotificationsPage() {
   const { t } = useTranslation()
