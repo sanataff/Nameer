@@ -10,6 +10,8 @@ import { CustomerInfo } from './CustomerInfo'
 import { DeliveryAddress } from './DeliveryAddress'
 import { PaymentMethod } from './PaymentMethod'
 import { PlaceOrderButton } from './PlaceOrderButton'
+import { useOrdersApi } from '@/api/orders'
+import { ApiRequestError } from '@/lib/api'
 import type { Address, Payment } from './checkout-types'
 import '@fontsource-variable/noto-sans-arabic'
 import '../shoppingCart/shopping-cart.css'
@@ -26,22 +28,39 @@ export default function CheckoutPage() {
   const [payment, setPayment] = useState<Payment | ''>('')
   const [error, setError] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const { createOrder } = useOrdersApi()
 
-  function submit() {
+  async function submit() {
     if (submitted) return
     if (!items.length) { setError('السلة فارغة. أضف منتجات قبل إتمام الطلب.'); return }
     if (!addresses.some((saved) => saved.id === address)) { setError('يرجى اختيار عنوان التوصيل.'); return }
     if (!payment) { setError('يرجى اختيار طريقة الدفع.'); return }
     setError('')
     setSubmitted(true)
-    // Snapshot the validated order so later cart edits do not change this receipt.
-    setSubmittedOrder({
-      items: items.map((item) => ({ ...item })),
-      address: addresses.find((saved) => saved.id === address)!.label,
-      payment,
-    })
-    setItems([])
-    navigate('/business/order-confirmation', { replace: true })
+    try {
+      await createOrder({
+        items: items.map((item) => ({
+          productId: item.id,
+          quantity: item.quantity,
+        })),
+        address: addresses.find((saved) => saved.id === address)!.label,
+        payment,
+      })
+      setSubmittedOrder({
+        items: items.map((item) => ({ ...item })),
+        address: addresses.find((saved) => saved.id === address)!.label,
+        payment,
+      })
+      setItems([])
+      navigate('/business/order-confirmation', { replace: true })
+    } catch (submitError) {
+      setSubmitted(false)
+      setError(
+        submitError instanceof ApiRequestError
+          ? submitError.body?.error.message ?? submitError.message
+          : 'تعذر إرسال الطلب. حاول مرة أخرى.',
+      )
+    }
   }
 
   return (
