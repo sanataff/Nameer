@@ -288,6 +288,13 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
         body: { role: backendRole, profile },
       })
 
+      if (role === 'supplier') {
+        await api<{ data: { id: string; status: 'pending' } }>(
+          '/producers/me/verification',
+          { method: 'POST', body: supplierApplication },
+        )
+      }
+
       navigate(
         role === 'supplier' ? '/supplier/dashboard' : '/business/home-page-cafes',
         {
