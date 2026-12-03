@@ -184,6 +184,61 @@
   },
   "supplierNotifications": {
     "title": "Notifications",
+    "unread": "Unread",
+    "unreadCount": "Unread notifications: {{number}}",
+    "countUnavailable": "Unread notification count unavailable",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "loading": "Loading notifications...",
+    "loadingMore": "Loading...",
+    "loadMore": "Load more",
+    "loadError": "Couldn't load notifications.",
+    "loadMoreError": "Couldn't load more notifications.",
+    "actionError": "Couldn't update notifications. Please try again.",
+    "retry": "Try again",
+    "empty": "You're all caught up.",
+    "events": {
+      "order_placed": {
+        "title": "New order received",
+        "description": "Order {{id}} was placed."
+      },
+      "order_accepted": {
+        "title": "Order accepted",
+        "description": "Order {{id}} was accepted."
+      },
+      "order_rejected": {
+        "title": "Order rejected",
+        "description": "Order {{id}} was rejected."
+      },
+      "order_preparing": {
+        "title": "Order being prepared",
+        "description": "Order {{id}} is being prepared."
+      },
+      "order_ready": {
+        "title": "Order ready",
+        "description": "Order {{id}} is ready."
+      },
+      "order_completed": {
+        "title": "Order completed",
+        "description": "Order {{id}} was completed."
+      },
+      "order_cancelled": {
+        "title": "Order cancelled",
+        "description": "Order {{id}} was cancelled."
+      },
+      "verification_submitted": {
+        "title": "Verification submitted",
+        "description": "Verification application {{id}} was submitted."
+      },
+      "verification_approved": {
+        "title": "Verification approved",
+        "description": "Verification application {{id}} was approved."
+      },
+      "verification_rejected": {
+        "title": "Verification rejected",
+        "description": "Verification application {{id}} was rejected."
+      }
+    },
     "newOrderTitle": "New order received",
     "newOrderDescription": "A new order worth SAR 400 was placed by Rosa Café.",
     "orderCompletedTitle": "Order completed successfully",
@@ -315,6 +370,12 @@
     "deleteSuccess": "Product deleted.",
     "availabilityUpdated": "Availability updated.",
     "saveError": "Could not save your changes. Please try again.",
+    "apiErrors": {
+      "unauthorized": "Your session has expired. Please sign in again.",
+      "forbidden": "You do not have permission to manage these products.",
+      "producerNotApproved": "Your producer profile must be approved before publishing products.",
+      "conflict": "This product changed elsewhere. Refresh your catalogue and try again."
+    },
     "copySuffix": "copy",
     "deleteTitle": "Delete this product?",
     "deleteDescription": "\"{{name}}\" will be removed from your catalogue. Past order records stay unchanged.",
@@ -343,7 +404,8 @@
       "pending": "Pending",
       "active": "Active",
       "completed": "Completed",
-      "rejected": "Declined"
+      "rejected": "Declined",
+      "cancelled": "Cancelled"
     },
     "loading": "Loading orders...",
     "errorTitle": "Orders could not load",
@@ -354,26 +416,39 @@
     "emptySearchDescription": "Try another search term or choose a different status.",
     "columnEmpty": "No orders here yet.",
     "orderNumber": "Order #{{id}}",
+    "cafeLabel": "Café · {{id}}",
     "quantity": "{{count}} pcs",
     "placedOn": "Placed {{date}}",
     "viewDetails": "View details",
     "accept": "Accept order",
     "decline": "Decline",
+    "startPreparing": "Start preparing",
+    "markReady": "Mark ready",
     "markComplete": "Mark completed",
     "status": {
       "pending": "Pending",
       "accepted": "Active",
       "rejected": "Declined",
-      "completed": "Completed"
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
     },
     "product": "Product",
     "quantityLabel": "Quantity",
     "unitPrice": "Unit price",
+    "paymentMethod": "Payment method",
+    "paymentMethods": {
+      "mada": "Mada",
+      "cash": "Cash"
+    },
     "total": "Order total",
     "orderDate": "Order date",
     "deliveryDate": "Requested delivery",
+    "notScheduled": "Not scheduled",
     "deliveryLocation": "Delivery location",
     "note": "Buyer note",
+    "noNote": "No note provided.",
     "currency": "SAR",
     "close": "Close",
     "declineTitle": "Decline this order?",
@@ -382,7 +457,10 @@
     "confirmDecline": "Decline order",
     "acceptSuccess": "Order accepted and moved to active.",
     "declineSuccess": "Order declined.",
+    "preparingSuccess": "Order moved to preparation.",
+    "readySuccess": "Order marked ready for delivery.",
     "completeSuccess": "Order marked as completed.",
+    "refreshError": "The status was updated, but the order list could not be refreshed.",
     "updateError": "Could not update this order. Please try again."
   },
   "login": {
@@ -603,18 +681,18 @@
     "home": "Control panel",
     "overview": "Platform overview",
     "demoData": "Demo data",
-    "description": "A quick view of stores, orders, and customer support.",
+    "description": "A quick view of stores and orders across the platform.",
     "analytics": "Platform analytics",
     "chartCount": "Count",
     "stats": {
       "totalAccounts": "Total registered accounts",
-      "verifiedStores": "Verified accounts",
+      "verifiedStores": "Approved producers",
       "pendingVerifications": "Pending verification requests",
       "openTickets": "Open support tickets",
       "totalOrders": "Total orders"
     },
     "userAnalytics": "Account status",
-    "userAnalyticsDescription": "Accounts by verification status.",
+    "userAnalyticsDescription": "Accounts by account status.",
     "orderAnalytics": "Order status",
     "orderAnalyticsDescription": "Orders by their current status.",
     "supportAnalytics": "Customer-service requests",
