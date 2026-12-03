@@ -2,11 +2,14 @@ import { Bell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
 type SupplierHeaderProps = {
   view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat'
+  unreadNotificationCount: number | null
+  unreadNotificationCountError: boolean
 }
 
 function getBusinessName(state: unknown): string {
@@ -22,11 +25,20 @@ function getBusinessName(state: unknown): string {
   return ''
 }
 
-export default function SupplierHeader({ view }: SupplierHeaderProps) {
+export default function SupplierHeader({
+  view,
+  unreadNotificationCount,
+  unreadNotificationCountError,
+}: SupplierHeaderProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const businessName = getBusinessName(location.state)
+  const notificationLabel = unreadNotificationCountError
+    ? t('supplierNotifications.countUnavailable')
+    : unreadNotificationCount !== null && unreadNotificationCount > 0
+      ? t('supplierNotifications.unreadCount', { number: unreadNotificationCount })
+      : t('supplierDashboard.notifications')
 
   return (
     <header className="dashboard-topbar">
@@ -51,10 +63,20 @@ export default function SupplierHeader({ view }: SupplierHeaderProps) {
           variant="ghost"
           size="icon"
           type="button"
-          aria-label={t('supplierDashboard.notifications')}
+          className="supplier-notifications-trigger"
+          aria-label={notificationLabel}
           onClick={() => navigate('/supplier/notifications', { state: location.state })}
         >
           <Bell aria-hidden="true" />
+          {unreadNotificationCountError ? (
+            <Badge className="supplier-notification-count" variant="destructive" aria-hidden="true">
+              !
+            </Badge>
+          ) : unreadNotificationCount !== null && unreadNotificationCount > 0 ? (
+            <Badge className="supplier-notification-count" variant="destructive" aria-hidden="true">
+              {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+            </Badge>
+          ) : null}
         </Button>
         <Avatar aria-label={businessName || t('supplierDashboard.profileFallback')}>
           <AvatarFallback>

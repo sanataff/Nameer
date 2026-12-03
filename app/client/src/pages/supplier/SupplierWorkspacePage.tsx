@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useNotificationsApi } from '@/api/notifications'
 import { RecentProductsSection } from '@/pages/supplier/dashboard/RecentProductsSection'
 import { NotificationsPage } from '@/pages/supplier/notifications/NotificationsPage'
 import { ChatPage } from '@/pages/supplier/chat/ChatPage'
@@ -44,11 +45,56 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
   const { t, i18n: translation } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
+  const { listNotifications } = useNotificationsApi()
   const [selectedRequest, setSelectedRequest] = useState<BusinessRequest | null>(null)
   const [nominations, setNominations] = useState<Map<string, BusinessNomination>>(() => new Map())
   const [showVerificationPage, setShowVerificationPage] = useState(false)
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null)
+  const [unreadNotificationCountError, setUnreadNotificationCountError] = useState(false)
   const language = translation.resolvedLanguage?.split('-')[0] ?? 'ar'
   const businessName = getBusinessName(location.state)
+
+  const getUnreadNotificationCount = useCallback(async () => {
+    const firstPage = await listNotifications(1, 50)
+    let unreadCount = firstPage.data.filter((notification) => notification.readAt === null).length
+
+    for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
+      const nextPage = await listNotifications(page, firstPage.meta.limit)
+      unreadCount += nextPage.data.filter((notification) => notification.readAt === null).length
+    }
+
+    return unreadCount
+  }, [listNotifications])
+
+  const refreshUnreadNotificationCount = useCallback(async () => {
+    try {
+      setUnreadNotificationCount(await getUnreadNotificationCount())
+      setUnreadNotificationCountError(false)
+    } catch {
+      setUnreadNotificationCount(null)
+      setUnreadNotificationCountError(true)
+    }
+  }, [getUnreadNotificationCount])
+
+  useEffect(() => {
+    let active = true
+
+    getUnreadNotificationCount()
+      .then((count) => {
+        if (!active) return
+        setUnreadNotificationCount(count)
+        setUnreadNotificationCountError(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setUnreadNotificationCount(null)
+        setUnreadNotificationCountError(true)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [getUnreadNotificationCount])
  
   usePageTitle(t(
     view === 'products'
@@ -88,10 +134,19 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
          <SupplierSidebar navigateTo={navigateTo} view={view} />
 
           <SidebarInset className="supplier-dashboard-content">
-            <SupplierHeader view={view} />
+            <SupplierHeader
+              view={view}
+              unreadNotificationCount={unreadNotificationCount}
+              unreadNotificationCountError={unreadNotificationCountError}
+            />
 
             <div className="dashboard-main">
-              {view === 'notifications' ? <NotificationsPage /> : view === 'chat' ? <ChatPage /> : view === 'products' ? <ProductsPage /> : view === 'orders' ? <OrdersPage /> : (
+              {view === 'notifications' ? (
+                <NotificationsPage
+                  unreadCount={unreadNotificationCount}
+                  onNotificationsChanged={refreshUnreadNotificationCount}
+                />
+              ) : view === 'chat' ? <ChatPage /> : view === 'products' ? <ProductsPage /> : view === 'orders' ? <OrdersPage /> : (
                 <>
                   <header className="dashboard-welcome">
                     <div>
