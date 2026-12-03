@@ -537,6 +537,16 @@ html[lang="en"] .supplier-dashboard-page {
   padding-inline-end: 5rem;
 }
 
+.supplier-notifications-trigger {
+  position: relative;
+}
+
+.supplier-notification-count {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inset-inline-end: -0.25rem;
+}
+
 .dashboard-breadcrumb {
   display: flex;
   align-items: center;
@@ -577,10 +587,24 @@ html[lang="en"] .supplier-dashboard-page {
   margin-inline-end: auto;
 }
 
-.supplier-notifications > h1 {
-  margin: 0 0 1.5rem;
+.supplier-notifications-header h1 {
+  margin: 0;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 600;
+}
+
+.supplier-notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}
+
+.supplier-notifications-header > div > p {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .supplier-notification-list {
@@ -593,6 +617,10 @@ html[lang="en"] .supplier-dashboard-page {
   border-color: transparent;
   background: var(--muted);
   box-shadow: none;
+}
+
+.supplier-notification-card[data-unread="true"] {
+  border-color: var(--border);
 }
 
 .supplier-notification-card [data-slot="card-content"] {
@@ -625,6 +653,11 @@ html[lang="en"] .supplier-dashboard-page {
   margin: 0;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
+}
+
+.supplier-notification-card time {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .supplier-chat-layout {

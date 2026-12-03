@@ -1,22 +1,29 @@
-import { useApi } from "@/lib/api";
-import { useCallback } from "react";
+import { useCallback } from 'react'
+import { useApi } from '@/lib/api'
 
-export interface Notification{
-    recipientId: string
-    type: string; 
-    eventId: string
-    orderId: string
-    verificationApplicationId: string
-    readAt?: Date
-   
+export type NotificationType =
+  | 'order_placed'
+  | 'order_accepted'
+  | 'order_rejected'
+  | 'order_preparing'
+  | 'order_ready'
+  | 'order_completed'
+  | 'order_cancelled'
+  | 'verification_submitted'
+  | 'verification_approved'
+  | 'verification_rejected'
 
+export interface Notification {
+  id: string
+  type: NotificationType
+  orderId: string | null
+  verificationApplicationId: string | null
+  createdAt: string
+  readAt: string | null
 }
-interface NotificationResponse extends Notification{
-}
 
-
-interface NotificationListResponse {
-  data: NotificationResponse[]
+export interface NotificationPage {
+  data: Notification[]
   meta: {
     page: number
     limit: number
@@ -25,53 +32,47 @@ interface NotificationListResponse {
   }
 }
 
+const PAGE_SIZE = 12
 
-const PAGE_SIZE = 50
+/**
+ * Authenticated notification operations use the current Clerk token via `useApi`.
+ */
+export function useNotificationsApi() {
+  const request = useApi()
 
-function mapNotification(response: NotificationResponse): Notification {
+  const listNotifications = useCallback(
+    async (page = 1, limit = PAGE_SIZE): Promise<NotificationPage> => {
+      const query = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      })
+      return request<NotificationPage>(`/notifications?${query}`)
+    },
+    [request],
+  )
+
+  const markNotificationRead = useCallback(
+    async (id: string): Promise<Notification> => {
+      const response = await request<{ data: Notification }>(
+        `/notifications/${encodeURIComponent(id)}/read`,
+        { method: 'PATCH' },
+      )
+      return response.data
+    },
+    [request],
+  )
+
+  const markAllNotificationsRead = useCallback(async (): Promise<{ updatedCount: number }> => {
+    const response = await request<{ data: { updatedCount: number } }>(
+      '/notifications/read-all',
+      { method: 'PATCH' },
+    )
+    return response.data
+  }, [request])
+
   return {
-    recipientId: response.recipientId,
-    type: response.type, 
-    eventId: response.eventId,
-    orderId: response.orderId,
-    verificationApplicationId: response.verificationApplicationId
-    
+    listNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
   }
-}
-export function useNotificationApi(){
-    const request = useApi()
-    
-      const listNotifications = useCallback(async (): Promise<Notification[]> => {
-        const firstPage = await request<NotificationListResponse>(
-          `/product/me?page=1&limit=${PAGE_SIZE}`,
-        )
-        const products = [...firstPage.data]
-        for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
-          const nextPage = await request<NotificationListResponse>(
-            `notifications?page=${page}&limit=${PAGE_SIZE}`,
-          )
-          products.push(...nextPage.data)
-        }
-    
-        return products.map(mapNotification)
-      }, [request])
-
-
-
-      const updateNoticationState = useCallback(async(id: string, input: Boolean): Promise<Notification> =>{
-        const response = await request<{mapNotification: NotificationResponse}>(
-
-              `/notifications/:notificationId/read/${encodeURIComponent(id)}`,
-              { method: 'PATCH', body: input },
-            )
-            return mapNotification(response.)
-          },
-          [request],
-
-        )
-      
-
-
-      return listNotifications
-
 }
