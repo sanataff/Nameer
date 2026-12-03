@@ -8,6 +8,10 @@
 .business-orders-nav-actions > button { position: relative; }
 .business-cart-count { position: absolute; inset-block-start: -4px; inset-inline-end: -3px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); min-width: 18px; font-size: 11px; }
 .business-orders-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; max-width: 1200px; margin: 0 auto; padding: 48px 24px 64px; outline: none; }
+.business-orders-kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.business-orders-kpi { border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); padding: 18px 20px; }
+.business-orders-kpi span { display: block; color: var(--muted-foreground); font-size: 13px; }
+.business-orders-kpi strong { display: block; margin-top: 6px; font-size: 26px; font-weight: 600; }
 .business-orders-section { min-width: 0; }
 .business-orders-section h2 { margin: 0 0 28px; font-size: clamp(23px, 2.25vw, 30px); font-weight: 500; line-height: 1.5; }
 .business-orders-list { display: flex; flex-direction: column; gap: 16px; }
@@ -29,6 +33,11 @@
 .business-order-summary { display: flex; flex-direction: column; gap: 12px; }
 .business-order-summary > div { display: flex; justify-content: space-between; gap: 16px; }
 .business-order-summary dt { color: var(--muted-foreground); }
+.business-review-form { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+.business-review-form h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.business-review-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+.business-review-form select { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); color: var(--foreground); padding: 8px 10px; font: inherit; }
+.business-review-message { margin: 0; font-size: 13px; }
 .business-orders-skip { position: absolute; inset-inline-start: 16px; top: -100px; padding: 8px; background: var(--background); }
 .business-orders-skip:focus { top: 8px; z-index: 10; }
 @media (max-width: 900px) {
