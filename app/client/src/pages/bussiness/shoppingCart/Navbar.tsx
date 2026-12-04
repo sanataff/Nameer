@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Bell, House, MessageCircle, Search, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { useCart } from './cart-context'
@@ -22,7 +21,6 @@ export function Navbar({
   onNotification,
 }: Props) {
   const location = useLocation()
-  const { t } = useTranslation()
   const { items } = useCart()
   const [localQuery, setLocalQuery] = useState('')
   const cartCount = items.reduce((total, item) => total + item.quantity, 0)

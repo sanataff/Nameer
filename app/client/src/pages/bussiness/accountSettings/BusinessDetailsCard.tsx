@@ -34,7 +34,7 @@ export default function BusinessDetailsCard({ onEdit }: BusinessDetailsCardProps
         </CardAction>
       </CardHeader>
       <CardContent className="account-settings-card-content">
-        <p className="account-settings-business-name"> {businessName}</p>
+        <p className="account-settings-business-name"> {businessName} { name} </p>
         <dl className="account-settings-detail-list">
           <div className="account-settings-detail">
             <MapPin aria-hidden="true" />

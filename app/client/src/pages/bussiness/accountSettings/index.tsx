@@ -8,8 +8,7 @@ import BusinessDetailsCard from './BusinessDetailsCard'
 import PaymentMethodsCard from './PaymentMethodsCard'
 import InvoicesCard from './InvoicesCard'
 import './accountSettings.css'
-import { useClerk, useUser } from '@clerk/react-router'
-import type { t } from 'i18next'
+import { useClerk } from '@clerk/react-router'
 import { useTranslation } from 'react-i18next'
 
 export default function AccountSettingsPage() {
