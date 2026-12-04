@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, LogOut } from 'lucide-react'
 import { Link } from 'react-router'
 import '@fontsource-variable/noto-sans-arabic'
 import { Button } from '@/components/ui/button'
@@ -8,9 +8,28 @@ import BusinessDetailsCard from './BusinessDetailsCard'
 import PaymentMethodsCard from './PaymentMethodsCard'
 import InvoicesCard from './InvoicesCard'
 import './accountSettings.css'
+import { useClerk, useUser } from '@clerk/react-router'
+import type { t } from 'i18next'
+import { useTranslation } from 'react-i18next'
 
 export default function AccountSettingsPage() {
   const [notice, setNotice] = useState('')
+    const { signOut } = useClerk()
+    const {t} = useTranslation()
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState(false)
+   async function handleSignOut() {
+    setSigningOut(true)
+    setSignOutError(false)
+
+    try {
+      await signOut({ redirectUrl: '/login' })
+    } catch {
+      setSignOutError(true)
+      setSigningOut(false)
+    }
+  }
+
 
   return (
     <div className="account-settings-page" dir="rtl" lang="ar">
@@ -55,10 +74,24 @@ export default function AccountSettingsPage() {
             className="account-settings-logout"
             type="button"
             variant="outline"
-            onClick={() => setNotice('هذا نموذج واجهة فقط؛ لم يتم تسجيل الخروج.')}
+                        disabled={signingOut}
+
+            onClick={()=>handleSignOut()}
           >
-            تسجيل الخروج
-          </Button>
+<LogOut data-icon="inline-start" />
+            {signingOut
+              ? t('supplierSettings.session.loggingOut')
+              : t('supplierSettings.session.logout')}
+
+                      
+                      
+        </Button>
+
+              {signOutError && (
+            <p className="supplier-settings-error" role="alert">
+              {t('supplierSettings.session.error')}
+            </p>
+          )}
         </div>
       </main>
     </div>
