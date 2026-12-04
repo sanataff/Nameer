@@ -1,5 +1,5 @@
-import ProposeToLocalProviderSuccessPage from '../../client/src/pages/bussiness/proposeToLocalProviderSuccess'
+import { Navigate } from 'react-router'
 
 export default function ProposeToLocalProviderSuccessRoute() {
-  return <ProposeToLocalProviderSuccessPage />
+  return <Navigate to="/business/requests" replace />
 }
