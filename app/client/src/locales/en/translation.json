@@ -584,9 +584,6 @@
       "rejectTitle": "Reject this producer?",
       "rejectDescription": "Reject the verification application from {{name}}?"
     },
-    "reasonLabel": "Review reason",
-    "reasonPlaceholder": "Explain the decision. This is required.",
-    "reasonRequired": "Please provide a review reason.",
     "processing": "Updating...",
     "viewApplication": "View application",
     "viewApplicationForUser": "View {{name}}'s application",

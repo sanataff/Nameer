@@ -1,6 +1,6 @@
 import { Types } from 'mongoose'
 import { z } from 'zod'
-import { verificationDecisions, verificationReasonMaxLength, verificationStatuses } from '../../models/ProducerVerification.js'
+import { verificationDecisions, verificationStatuses } from '../../models/ProducerVerification.js'
 import { producerVerificationDetailsSchema } from '../auth/auth.schema.js'
 import { paginationQuery } from '../catalog/list-query.js'
 
@@ -25,7 +25,6 @@ export const verificationApplicationIdParamSchema = z.strictObject({
 
 export const reviewVerificationSchema = z.strictObject({
   status: z.enum(verificationDecisions),
-  reason: z.string().trim().min(1).max(verificationReasonMaxLength),
 })
 
 export type ReviewVerificationInput = z.infer<typeof reviewVerificationSchema>

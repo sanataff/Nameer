@@ -30,7 +30,7 @@ const verificationReviewSchema = new Schema(
   {
     reviewedAt: { type: Date, required: true },
     reviewerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    reason: { type: String, required: true, trim: true, maxlength: verificationReasonMaxLength },
+    reason: { type: String, required: false, trim: true, maxlength: verificationReasonMaxLength },
   },
   { _id: false },
 )

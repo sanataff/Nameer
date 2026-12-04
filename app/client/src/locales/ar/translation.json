@@ -583,9 +583,6 @@
       "rejectTitle": "هل تريد رفض هذه الأسرة المنتجة؟",
       "rejectDescription": "رفض طلب التوثيق من {{name}}؟"
     },
-    "reasonLabel": "سبب المراجعة",
-    "reasonPlaceholder": "اشرح القرار. هذا الحقل مطلوب.",
-    "reasonRequired": "يرجى إدخال سبب المراجعة.",
     "processing": "جارٍ التحديث...",
     "viewApplication": "عرض الطلب",
     "viewApplicationForUser": "عرض طلب {{name}}",

@@ -21,16 +21,6 @@ import {
   type VerificationStatus,
   type VerificationSummary,
 } from '@/api/verifications'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -43,7 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { AdminSummaryCards } from './AdminSummaryCards'
@@ -57,8 +46,6 @@ interface ToastMessage {
   tone: 'success' | 'error'
 }
 
-const REVIEW_REASON_MAX_LENGTH = 1000
-
 export function StoreVerificationPage() {
   const { t, i18n } = useTranslation()
   const language: 'ar' | 'en' =
@@ -71,11 +58,6 @@ export function StoreVerificationPage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<VerificationFilter>('all')
   const [reviewingId, setReviewingId] = useState<string | null>(null)
-  const [reviewAction, setReviewAction] = useState<{
-    application: VerificationSummary
-    status: VerificationDecision
-  } | null>(null)
-  const [reason, setReason] = useState('')
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const toastId = useRef(0)
   const { listAllVerifications, reviewVerification } = useVerificationsApi()
@@ -156,39 +138,20 @@ export function StoreVerificationPage() {
     })
   }, [applications, filter, query])
 
-  function openReview(
+  async function reviewApplication(
     application: VerificationSummary,
     status: VerificationDecision,
   ) {
-    setReason('')
-    setReviewAction({ application, status })
-  }
-
-  async function confirmReviewAction() {
-    if (!reviewAction) return
-
-    const trimmedReason = reason.trim()
-    if (!trimmedReason) {
-      showToast(t('storeVerification.reasonRequired'), 'error')
-      return
-    }
-
-    const { application, status } = reviewAction
     setReviewingId(application.id)
 
     try {
-      const result = await reviewVerification(application.id, {
-        status,
-        reason: trimmedReason,
-      })
+      const result = await reviewVerification(application.id, { status })
 
       setApplications((previous) =>
         previous.map((item) =>
           item.id === application.id ? { ...item, status: result.status } : item,
         ),
       )
-      setReviewAction(null)
-      setReason('')
       showToast(
         t(
           status === 'approved'
@@ -198,8 +161,6 @@ export function StoreVerificationPage() {
       )
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 409) {
-        setReviewAction(null)
-        setReason('')
         setLoading(true)
         setReloadKey((key) => key + 1)
         showToast(t('storeVerification.alreadyReviewed'), 'error')
@@ -428,9 +389,9 @@ export function StoreVerificationPage() {
                                 aria-label={t('storeVerification.approveUser', {
                                   name: displayName,
                                 })}
-                                onClick={() =>
-                                  openReview(application, 'approved')
-                                }
+                                onClick={() => {
+                                  void reviewApplication(application, 'approved')
+                                }}
                               >
                                 <Check data-icon="inline-start" />
                                 {t('storeVerification.approve')}
@@ -443,9 +404,9 @@ export function StoreVerificationPage() {
                                 aria-label={t('storeVerification.rejectUser', {
                                   name: displayName,
                                 })}
-                                onClick={() =>
-                                  openReview(application, 'rejected')
-                                }
+                                onClick={() => {
+                                  void reviewApplication(application, 'rejected')
+                                }}
                               >
                                 <X data-icon="inline-start" />
                                 {t('storeVerification.reject')}
@@ -461,79 +422,6 @@ export function StoreVerificationPage() {
           </Table>
         </section>
       </div>
-
-      <AlertDialog
-        open={reviewAction !== null}
-        onOpenChange={(open) => {
-          if (!open && reviewingId === null) {
-            setReviewAction(null)
-            setReason('')
-          }
-        }}
-      >
-        {reviewAction && (
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t(
-                  reviewAction.status === 'approved'
-                    ? 'storeVerification.confirm.approveTitle'
-                    : 'storeVerification.confirm.rejectTitle',
-                )}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t(
-                  reviewAction.status === 'approved'
-                    ? 'storeVerification.confirm.approveDescription'
-                    : 'storeVerification.confirm.rejectDescription',
-                  {
-                    name:
-                      reviewAction.application.producer.name[language] ||
-                      reviewAction.application.producer.name.en,
-                  },
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-
-            <div className="store-verification-reason">
-              <label htmlFor="store-verification-reason">
-                {t('storeVerification.reasonLabel')}
-              </label>
-              <Textarea
-                id="store-verification-reason"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder={t('storeVerification.reasonPlaceholder')}
-                maxLength={REVIEW_REASON_MAX_LENGTH}
-                disabled={reviewingId !== null}
-              />
-              <p>{reason.length}/{REVIEW_REASON_MAX_LENGTH}</p>
-            </div>
-
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={reviewingId !== null}>
-                {t('adminUsers.cancel')}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                variant={
-                  reviewAction.status === 'rejected' ? 'destructive' : 'default'
-                }
-                disabled={reviewingId !== null || !reason.trim()}
-                onClick={(event) => {
-                  event.preventDefault()
-                  void confirmReviewAction()
-                }}
-              >
-                {reviewingId !== null
-                  ? t('storeVerification.processing')
-                  : reviewAction.status === 'approved'
-                    ? t('storeVerification.approve')
-                    : t('storeVerification.reject')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        )}
-      </AlertDialog>
 
       {toast && (
         <div
