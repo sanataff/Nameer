@@ -9,10 +9,6 @@ import { ProductsPage } from '@/pages/supplier/products/ProductsPage'
 import { OrdersPage } from '@/pages/supplier/orders/OrdersPage'
 import BusinessRequestList from './orders/BussinessRequestsList'
 import VerificationPage from './orders/VerificationPage'
-import NominationSheet, {
-  type BusinessNomination,
-  type BusinessRequest,
-} from '@/pages/supplier/orders/NominationSheet'
 import SupplierHeader from './SuplierHeader'
 import { AppShell } from '@/components/AppShell'
 import {
@@ -45,8 +41,6 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { listNotifications } = useNotificationsApi()
-  const [selectedRequest, setSelectedRequest] = useState<BusinessRequest | null>(null)
-  const [nominations, setNominations] = useState<Map<string, BusinessNomination>>(() => new Map())
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null)
   const [unreadNotificationCountError, setUnreadNotificationCountError] = useState(false)
@@ -164,22 +158,7 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
                     <RecentProductsSection onManageProducts={() => navigateTo('products')} />
                   </section>
 
-                  <section className="dashboard-business-requests-section" aria-labelledby="business-requests-heading">
-<BusinessRequestList onSelectRequest={setSelectedRequest} nominations={nominations} />
-                  </section>
-                  <NominationSheet
-                    open={selectedRequest !== null}
-                    selectedRequest={selectedRequest}
-                    isSubmitted={selectedRequest !== null && nominations.has(selectedRequest.id)}
-                    onOpenChange={(open) => {
-                      if (!open) setSelectedRequest(null)
-                    }}
-                    onSubmit={(requestId, nomination) => {
-                      setNominations((current) => new Map(current).set(requestId, nomination))
-                      setSelectedRequest(null)
-                      setShowVerificationPage(true)
-                    }}
-                  />
+                  <BusinessRequestList onNominationSent={() => setShowVerificationPage(true)} />
                 </>
               )}
             </div>
