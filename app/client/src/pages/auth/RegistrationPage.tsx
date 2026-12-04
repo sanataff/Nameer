@@ -287,7 +287,23 @@ export function RegistrationPage({ role }: RegistrationPageProps) {
         method: 'PATCH',
         body: { role: backendRole, profile },
       })
+  
+      if(role === 'supplier' && supplierApplication){
 
+        await api<{ data: { id: string; status: 'pending'; submittedAt: string } }>('/producers/me/verification', {
+        method: 'POST',
+        body: supplierApplication  ,
+      })
+
+      }
+      // TODO(api-integration): For suppliers, submit the verification application
+      // after the profile is saved, before navigating away:
+      //   POST /api/v1/producers/me/verification
+      //   body: supplierApplication (authorization + health certificate details)
+      // Omitting the body makes the backend reuse the saved supplier profile.
+      // Handle 404 PRODUCER_PROFILE_NOT_FOUND, 400
+      // INCOMPLETE_VERIFICATION_DETAILS, and 409 VERIFICATION_SUBMISSION_CONFLICT.
+      // Cafés have no backend verification endpoint yet; keep their flow separate.
       navigate(
         role === 'supplier' ? '/supplier/dashboard' : '/business/home-page-cafes',
         {
