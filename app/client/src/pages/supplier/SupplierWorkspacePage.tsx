@@ -22,9 +22,10 @@ import {
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { SupplierSidebar } from './SupplierSidebar'
+import { SettingsPage } from './SettingsPage'
 import ChartDashboard from './dashboard/ChartDashboard'
 type SupplierWorkspacePageProps = {
-  view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat'
+  view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat' | 'settings'
 }
 
 function getBusinessName(state: unknown) {
@@ -104,7 +105,9 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
           ? 'supplierNotifications.title'
           : view === 'chat'
             ? 'supplierChat.title'
-            : 'supplierDashboard.title',
+            : view === 'settings'
+              ? 'supplierSettings.title'
+              : 'supplierDashboard.title',
   ))
 
   if (showVerificationPage) {
@@ -121,7 +124,9 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
             ? '/supplier/notifications'
             : nextView === 'chat'
               ? '/supplier/chat'
-              : '/supplier/dashboard',
+              : nextView === 'settings'
+                ? '/supplier/settings'
+                : '/supplier/dashboard',
       { state: { businessName } },
     )
   }
@@ -145,6 +150,8 @@ export function SupplierWorkspacePage({ view }: SupplierWorkspacePageProps) {
                   unreadCount={unreadNotificationCount}
                   onNotificationsChanged={refreshUnreadNotificationCount}
                 />
+              ) : view === 'settings' ? (
+                <SettingsPage businessName={businessName} />
               ) : view === 'chat' ? <ChatPage /> : view === 'products' ? <ProductsPage /> : view === 'orders' ? <OrdersPage /> : (
                 <>
                   <header className="dashboard-welcome">

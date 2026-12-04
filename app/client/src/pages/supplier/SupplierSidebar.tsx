@@ -1,12 +1,12 @@
 import  { Sidebar, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarFooter } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { LayoutDashboard, Package, ShoppingBag, Bell, MessageCircle } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Bell, MessageCircle, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 type SupplierSidebarProps = {
-view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat'
+view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat' | 'settings'
 
-  navigateTo: (nextView: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat') => void
+  navigateTo: (nextView: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat' | 'settings') => void
 }
 export function SupplierSidebar({navigateTo, view}:SupplierSidebarProps ){
     function getBusinessName(state: unknown) {
@@ -98,6 +98,17 @@ export function SupplierSidebar({navigateTo, view}:SupplierSidebarProps ){
                       >
                         <MessageCircle aria-hidden="true" />
                         <span>{t('supplierChat.title')}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        isActive={view === 'settings'}
+                        tooltip={t('supplierSettings.title')}
+                        aria-label={t('supplierSettings.title')}
+                        onClick={() => navigateTo('settings')}
+                      >
+                        <Settings aria-hidden="true" />
+                        <span>{t('supplierSettings.title')}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                

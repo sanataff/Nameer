@@ -181,6 +181,27 @@
     "currency": "ر.س",
     "unit": "قطعة"
   },
+  "supplierSettings": {
+    "title": "الإعدادات",
+    "eyebrow": "مساحة المورد",
+    "description": "أدر حسابك كمورد وسجّل الخروج من Nameer.",
+    "account": {
+      "title": "الحساب",
+      "description": "بيانات حساب المورد الخاص بك.",
+      "businessName": "اسم النشاط التجاري",
+      "email": "البريد الإلكتروني",
+      "role": "نوع الحساب",
+      "supplierRole": "مورد",
+      "notProvided": "غير متوفر"
+    },
+    "session": {
+      "title": "الجلسة",
+      "description": "سجّل الخروج عند الانتهاء من استخدام هذا الجهاز.",
+      "logout": "تسجيل الخروج",
+      "loggingOut": "جارٍ تسجيل الخروج...",
+      "error": "تعذر تسجيل الخروج. حاول مرة أخرى."
+    }
+  },
   "supplierNotifications": {
     "title": "الإشعارات",
     "unread": "غير مقروء",

@@ -182,6 +182,27 @@
     "currency": "SAR",
     "unit": "piece"
   },
+  "supplierSettings": {
+    "title": "Settings",
+    "eyebrow": "Supplier workspace",
+    "description": "Manage your supplier account and sign out of Nameer.",
+    "account": {
+      "title": "Account",
+      "description": "Your supplier account details.",
+      "businessName": "Business name",
+      "email": "Email address",
+      "role": "Account type",
+      "supplierRole": "Supplier",
+      "notProvided": "Not provided"
+    },
+    "session": {
+      "title": "Session",
+      "description": "Sign out when you are finished using this device.",
+      "logout": "Log out",
+      "loggingOut": "Signing out...",
+      "error": "Couldn't sign you out. Please try again."
+    }
+  },
   "supplierNotifications": {
     "title": "Notifications",
     "unread": "Unread",
