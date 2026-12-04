@@ -196,24 +196,6 @@
   gap: 1rem;
 }
 
-.producer-verification-reason {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.producer-verification-reason label {
-  font-size: 0.8125rem;
-  font-weight: 550;
-}
-
-.producer-verification-reason p {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 0.6875rem;
-  text-align: end;
-}
-
 .producer-verification-toast {
   position: fixed;
   inset-block-end: 1.25rem;

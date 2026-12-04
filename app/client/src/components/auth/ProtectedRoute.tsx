@@ -15,6 +15,49 @@ type GuardState =
   | { status: 'allowed'; userId: string }
   | { status: 'error'; userId: string; message: string }
 
+
+type CurrentUserProfile = {
+  businessName?: string
+  phone?: string
+  city?: string
+  district?: string
+}
+
+export function useCurrentUser() {
+  const api = useApi()
+  const [user, setUser] = useState<ApiUser | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+
+    api<{ user: ApiUser }>('/auth/me')
+      .then(({ user }) => {
+        if (active) setUser(user)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [api])
+
+  const profile = (user?.profile ?? {}) as CurrentUserProfile
+
+  return {
+    user,
+    loading,
+    name: user?.name,
+    email: user?.email,
+    businessName: profile.businessName,
+    phone: profile.phone,
+    city: profile.city,
+    district: profile.district,
+  }
+}
+
 export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
   const { isLoaded, isSignedIn, userId } = useAuth()
   const api = useApi()

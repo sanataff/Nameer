@@ -36,6 +36,7 @@ export default [
   route('register/supplier', './routes/auth/register-supplier.tsx'),
   route('register/cafe', './routes/auth/register-cafe.tsx'),
   route('supplier', './routes/supplier/layout.tsx', [
+    route('settings','./routes/supplier/settings.tsx'),
     route('dashboard', './routes/supplier/dashboard.tsx'),
     route('products', './routes/supplier/products.tsx'),
     route('orders', './routes/supplier/orders.tsx'),

@@ -2,7 +2,6 @@ import type { RequestHandler } from 'express'
 import { getAuth } from '@clerk/express'
 import { ApiError } from '../lib/ApiError.js'
 import { User, type Role } from '../models/User.js'
-import { createMockRequireUser } from './mock-auth.js'
 
 /**
  * Verifies that the request has a valid Clerk session, but does not require a
@@ -29,11 +28,7 @@ export const requireUser: RequestHandler = async (req, _res, next) => {
   try {
     const { userId } = getAuth(req)
 
-    if (!userId) {
-      createMockRequireUser(process.env.NODE_ENV ?? 'development')(req, _res, next)
-      return
-    }
-
+  
     const user = await User.findOne({ clerkId: userId })
 
     if (!user) {
@@ -94,17 +89,9 @@ export const optionalUser: RequestHandler = async (req, _res, next) => {
       return
     }
 
-    const mockEnvironment =
-      process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
-    const hasMockIdentity =
-      Boolean(req.header('x-mock-user-id')?.trim()) ||
-      Boolean(req.header('x-mock-role')?.trim())
 
-    if (mockEnvironment && hasMockIdentity) {
-      createMockRequireUser(process.env.NODE_ENV ?? 'development')(req, _res, next)
-      return
-    }
 
+ 
     next()
   } catch (error) {
     next(error)

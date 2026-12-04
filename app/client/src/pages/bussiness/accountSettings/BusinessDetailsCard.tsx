@@ -7,12 +7,15 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { useCurrentUser } from '@/components/auth/ProtectedRoute'
 
 type BusinessDetailsCardProps = {
   onEdit: () => void
 }
 
 export default function BusinessDetailsCard({ onEdit }: BusinessDetailsCardProps) {
+  const { name, email, phone, businessName,city} = useCurrentUser()
+
   return (
     <Card className="account-settings-card">
       <CardHeader className="account-settings-card-header">
@@ -31,23 +34,23 @@ export default function BusinessDetailsCard({ onEdit }: BusinessDetailsCardProps
         </CardAction>
       </CardHeader>
       <CardContent className="account-settings-card-content">
-        <p className="account-settings-business-name">مقهى روزا</p>
+        <p className="account-settings-business-name"> {businessName}</p>
         <dl className="account-settings-detail-list">
           <div className="account-settings-detail">
             <MapPin aria-hidden="true" />
             <dt className="sr-only">العنوان</dt>
-            <dd>الظهران، الحزام الأكاديمي</dd>
+            <dd> {city}</dd>
           </div>
           <div className="account-settings-detail">
             <Phone aria-hidden="true" />
             <dt className="sr-only">رقم الهاتف</dt>
-            <dd dir="ltr">+966873837423</dd>
+            <dd dir="ltr">{phone}</dd>
           </div>
           <div className="account-settings-detail">
             <Mail aria-hidden="true" />
             <dt className="sr-only">البريد الإلكتروني</dt>
             <dd>
-              <a href="mailto:rosacafe@gmail.com">rosacafe@gmail.com</a>
+              <a href="mailto:rosacafe@gmail.com">{email}</a>
             </dd>
           </div>
         </dl>

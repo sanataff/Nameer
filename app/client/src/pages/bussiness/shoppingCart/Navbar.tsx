@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, ClipboardList, MessageCircle, Search, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react'
+import { Bell, House, MessageCircle, Search, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -27,6 +27,14 @@ export function Navbar({
   const [localQuery, setLocalQuery] = useState('')
   const cartCount = items.reduce((total, item) => total + item.quantity, 0)
   const searchValue = query ?? localQuery
+  const showHomeButton = ![
+    '/business',
+    '/business/home-page-cafes',
+    'business/account-settings',
+    '/business/chat',
+    '/business/order-confirmation',
+    '/business/propose-to-local-provider/success',
+  ].includes(location.pathname)
 
   function updateQuery(value: string) {
     if (onQueryChange) {
@@ -49,19 +57,17 @@ export function Navbar({
             onChange={(event) => updateQuery(event.target.value)} />
         </form>
         <div className="shopping-cart-nav-actions">
-          <Button
-            nativeButton={false}
-            variant="ghost"
-            size="icon-lg"
-            render={<Link
-              to="/business/requests"
-              aria-current={location.pathname === '/business/requests' ? 'page' : undefined}
-              aria-label={t('businessRequests.myRequests')}
-              title={t('businessRequests.myRequests')}
-            />}
-          >
-            <ClipboardList />
-          </Button>
+          {showHomeButton && (
+            <Button
+              nativeButton={false}
+              variant="outline"
+              size="lg"
+              render={<Link to="/business/home-page-cafes" />}
+            >
+              <House data-icon="inline-start" />
+              الصفحة الرئيسية
+            </Button>
+          )}
           <Button nativeButton={false} variant="ghost" size="icon-lg" render={<Link to="/business/cart" aria-current={location.pathname === '/business/cart' ? 'page' : undefined} aria-label={`سلة التسوق، ${cartCount} قطعة`} />}><ShoppingCart /></Button>
           <Button nativeButton={false} variant="ghost" size="icon-lg" aria-label="الرسائل"
             render={<Link to="/business/chat" aria-current={location.pathname === '/business/chat' ? 'page' : undefined} />}><MessageCircle /></Button>

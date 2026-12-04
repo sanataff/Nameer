@@ -10,11 +10,11 @@
  *         -> { data: VerificationDetail }
  *
  *   PATCH /api/v1/admin/verifications/:applicationId
- *         body: { status: 'approved' | 'rejected', reason: string }
+ *         body: { status: 'approved' | 'rejected' }
  *         -> { data: VerificationReviewResult }
  *
- * The backend currently supports PRODUCER applications only. A review reason is
- * required for both approval and rejection and is capped at 1000 characters.
+ * The backend currently supports PRODUCER applications only. Approval and
+ * rejection need no review reason; the server records the admin and timestamp.
  *
  * Account status (`active` / `suspended`) is separate from verification status
  * (`pending` / `approved` / `rejected`). Do not map one onto the other.
@@ -66,7 +66,8 @@ export interface VerificationDetails {
 export interface VerificationReview {
   reviewerId: string
   reviewedAt: string
-  reason: string
+  /** Present only on reviews created before reasons became optional. */
+  reason?: string
 }
 
 export interface VerificationDetail extends VerificationSummary {
@@ -76,7 +77,6 @@ export interface VerificationDetail extends VerificationSummary {
 
 export interface VerificationReviewInput {
   status: VerificationDecision
-  reason: string
 }
 
 export interface VerificationReviewResult {

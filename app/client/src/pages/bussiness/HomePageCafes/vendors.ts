@@ -5,6 +5,7 @@ import cheesecake from '../image/cheesecake.jpeg'
 import sweet from '../image/sweet.jpeg'
 import cupcake from '../image/cupcake.jpeg'
 
+
 export type DessertVendor = {
   name: string
   initials: string

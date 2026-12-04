@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
 type SupplierHeaderProps = {
-  view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat'
+  view: 'dashboard' | 'products' | 'orders' | 'notifications' | 'chat' | 'settings'
   unreadNotificationCount: number | null
   unreadNotificationCountError: boolean
 }
@@ -55,7 +55,9 @@ export default function SupplierHeader({
                 ? t('supplierNotifications.title')
                 : view === 'chat'
                   ? t('supplierChat.title')
-                  : t('supplierDashboard.title')}
+                  : view === 'settings'
+                    ? t('supplierSettings.title')
+                    : t('supplierDashboard.title')}
         </strong>
       </nav>
       <div className="dashboard-topbar-actions">

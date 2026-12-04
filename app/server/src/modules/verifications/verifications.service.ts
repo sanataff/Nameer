@@ -7,7 +7,7 @@ import { createNotification } from '../notifications/notifications.service.js'
 import type { z } from 'zod'
 import type { ListVerificationsQuery, ReviewVerificationInput, submitVerificationSchema } from './verifications.schema.js'
 
-export async function reviewVerification(applicationId: string, adminId: string, { status, reason }: ReviewVerificationInput) {
+export async function reviewVerification(applicationId: string, adminId: string, { status }: ReviewVerificationInput) {
   if (!Types.ObjectId.isValid(adminId)) {
     throw ApiError.badRequest('user_id is invalid', 'INVALID_USER_ID')
   }
@@ -22,7 +22,7 @@ export async function reviewVerification(applicationId: string, adminId: string,
       $set: {
         status,
         'verificationApplication.status': status,
-        'verificationApplication.review': { reviewerId, reviewedAt, reason },
+        'verificationApplication.review': { reviewerId, reviewedAt },
       },
     },
     { returnDocument: 'after', runValidators: true, projection: { ownerId: 1 } },
@@ -53,7 +53,7 @@ export async function reviewVerification(applicationId: string, adminId: string,
   return {
     id: id.toHexString(),
     status,
-    review: { reviewerId: reviewerId.toHexString(), reviewedAt: reviewedAt.toISOString(), reason },
+    review: { reviewerId: reviewerId.toHexString(), reviewedAt: reviewedAt.toISOString() },
   }
 }
 
