@@ -17,8 +17,7 @@ import {
   type CustomerServiceRequest,
 } from '@/api/customer-service'
 import {
-  listUsers,
-  USERS_STORAGE_KEY,
+  useUsersApi,
   type ManagedUser,
   type UserRole,
   type UserStatus,
@@ -74,6 +73,65 @@ type AdminChatMessage = {
   unread?: boolean
 }
 
+// MOCK DATA: the users are real, but these conversation threads are only for
+// the admin UI demo. They are not stored or sent anywhere.
+function mockConversationForUser(
+  user: ManagedUser,
+  index: number,
+): AdminChatMessage[] {
+  const baseTime =
+    Date.parse('2026-11-10T09:00:00+03:00') + index * 60_000
+
+  if (user.role === 'supplier') {
+    return [
+      {
+        id: index * 10 + 1,
+        sender: 'admin',
+        text: '',
+        textKey: 'sampleAdminReply',
+        timeKey: 'sampleTime',
+        sentAt: baseTime,
+      },
+      {
+        id: index * 10 + 2,
+        sender: 'contact',
+        text: '',
+        textKey: 'sampleSupplierMessage',
+        timeKey: 'sampleTime',
+        sentAt: baseTime + 10 * 60_000,
+        unread: true,
+      },
+    ]
+  }
+
+  return [
+    {
+      id: index * 10 + 1,
+      sender: 'contact',
+      text: '',
+      textKey: 'sampleBusinessMessage',
+      timeKey: 'sampleTime',
+      sentAt: baseTime,
+      unread: true,
+    },
+  ]
+}
+
+function seedMockConversations(
+  users: ManagedUser[],
+  current: Record<string, AdminChatMessage[]>,
+) {
+  const next = { ...current }
+
+  users.forEach((user, index) => {
+    if (!next[user.id]?.length) {
+      next[user.id] = mockConversationForUser(user, index)
+    }
+  })
+
+  return next
+}
+
 export function AdminChatPage() {
   const { t, i18n } = useTranslation()
   const language: 'ar' | 'en' =
@@ -87,42 +145,12 @@ export function AdminChatPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [filter, setFilter] = useState<UserFilter>('all')
   const [query, setQuery] = useState('')
-  const [selectedUserId, setSelectedUserId] = useState<string | null>('u-1001')
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [messagesByUser, setMessagesByUser] = useState<
     Record<string, AdminChatMessage[]>
-  >(() => ({
-    'u-1001': [
-      {
-        id: 1,
-        sender: 'admin',
-        text: '',
-        textKey: 'sampleAdminReply',
-        timeKey: 'sampleTime',
-        sentAt: Date.parse('2026-11-10T09:20:00+03:00'),
-      },
-      {
-        id: 2,
-        sender: 'contact',
-        text: '',
-        textKey: 'sampleSupplierMessage',
-        timeKey: 'sampleTime',
-        sentAt: Date.parse('2026-11-10T09:30:00+03:00'),
-        unread: true,
-      },
-    ],
-    'u-1003': [
-      {
-        id: 3,
-        sender: 'contact',
-        text: '',
-        textKey: 'sampleBusinessMessage',
-        timeKey: 'sampleTime',
-        sentAt: Date.parse('2026-11-10T10:30:00+03:00'),
-        unread: true,
-      },
-    ],
-  }))
+  >({})
+  const { listAllUsers } = useUsersApi()
 
   usePageTitle(t('adminChat.title'))
 
@@ -144,9 +172,11 @@ export function AdminChatPage() {
   useEffect(() => {
     let active = true
     Promise.all([
-      listUsers()
+      listAllUsers()
         .then((data) => {
-          if (active) setUsers(data)
+          if (!active) return
+          setUsers(data)
+          setMessagesByUser((current) => seedMockConversations(data, current))
         })
         .catch(() => {
           if (active) setLoadError(true)
@@ -167,19 +197,17 @@ export function AdminChatPage() {
     return () => {
       active = false
     }
-  }, [reloadKey])
+  }, [listAllUsers, reloadKey])
 
   useEffect(() => {
     function handleStorage(event: StorageEvent) {
       if (
-        event.key !== USERS_STORAGE_KEY &&
         event.key !== CUSTOMER_REQUESTS_STORAGE_KEY &&
         event.key !== null
       ) {
         return
       }
       setLoading(true)
-      setLoadError(false)
       setRequestLoadError(false)
       setReloadKey((key) => key + 1)
     }

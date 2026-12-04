@@ -9,7 +9,6 @@ import {
 import {
   BadgeDollarSign,
   CircleCheck,
-  Headset,
   RefreshCw,
   ShoppingBag,
   Store,
@@ -18,9 +17,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { listCustomerServiceRequests } from '@/api/customer-service'
-import { listSupplierOrders } from '@/api/orders'
-import { listUsers, type ManagedUser } from '@/api/users'
+import { useDashboardsApi, type AdminDashboard } from '@/api/dashboards'
+import type { OrderStatus } from '@/api/orders'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,9 +46,27 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePageTitle } from '@/hooks/use-page-title'
-import type { CustomerServiceRequest } from '@/api/customer-service'
-import type { SupplierOrder } from '@/api/orders'
 import './control-panel.css'
+
+const orderStatusKeys = [
+  'placed',
+  'accepted',
+  'preparing',
+  'ready',
+  'completed',
+  'rejected',
+  'cancelled',
+] as const satisfies readonly OrderStatus[]
+
+const orderStatusLabelKeys: Record<OrderStatus, string> = {
+  placed: 'pending',
+  accepted: 'accepted',
+  rejected: 'rejected',
+  preparing: 'preparing',
+  ready: 'ready',
+  completed: 'completed',
+  cancelled: 'cancelled',
+}
 
 type Metric = {
   label: string
@@ -156,7 +172,7 @@ function DashboardLoading() {
         ))}
       </div>
       <div className="admin-control-panel-charts" aria-hidden="true">
-        {Array.from({ length: 3 }, (_, index) => (
+        {Array.from({ length: 2 }, (_, index) => (
           <Skeleton className="admin-control-panel-chart-skeleton" key={index} />
         ))}
       </div>
@@ -165,17 +181,18 @@ function DashboardLoading() {
   )
 }
 
+// This page loads one real admin dashboard payload instead of aggregating the
+// admin users, supplier orders, and customer-service mocks in the browser.
 export function AdminControlPanelPage() {
   const { t, i18n } = useTranslation()
   const language: 'ar' | 'en' =
     i18n.resolvedLanguage?.split('-')[0] === 'en' ? 'en' : 'ar'
   const locale = language === 'ar' ? 'ar-SA' : 'en-SA'
-  const [users, setUsers] = useState<ManagedUser[]>([])
-  const [orders, setOrders] = useState<SupplierOrder[]>([])
-  const [requests, setRequests] = useState<CustomerServiceRequest[]>([])
+  const [dashboard, setDashboard] = useState<AdminDashboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const { getAdminDashboard } = useDashboardsApi()
 
   usePageTitle(t('adminControlPanel.title'))
 
@@ -197,13 +214,9 @@ export function AdminControlPanelPage() {
   useEffect(() => {
     let active = true
 
-    Promise.all([listUsers(), listSupplierOrders(), listCustomerServiceRequests()])
-      .then(([userData, orderData, requestData]) => {
-        if (!active) return
-        setUsers(userData)
-        setOrders(orderData)
-        setRequests(requestData)
-        setLoadError(false)
+    getAdminDashboard()
+      .then((data) => {
+        if (active) setDashboard(data)
       })
       .catch(() => {
         if (active) setLoadError(true)
@@ -215,74 +228,49 @@ export function AdminControlPanelPage() {
     return () => {
       active = false
     }
-  }, [reloadKey])
-
-  const counts = useMemo(
-    () => ({
-      verifiedStores: users.filter((user) => user.status === 'active').length,
-      pendingStores: users.filter((user) => user.status === 'unverified').length,
-      openTickets: requests.filter((request) => request.status === 'open').length,
-      completedOrderValue: orders
-        .filter((order) => order.status === 'completed')
-        .reduce((total, order) => total + order.quantity * order.unitPrice, 0),
-    }),
-    [orders, requests, users],
-  )
+  }, [getAdminDashboard, reloadKey])
 
   const metrics: Metric[] = [
     {
       label: t('adminControlPanel.stats.totalAccounts'),
-      value: numberFormat.format(users.length),
+      value: numberFormat.format(dashboard?.totalAccounts ?? 0),
       icon: UsersRound,
     },
     {
       label: t('adminControlPanel.stats.verifiedStores'),
-      value: numberFormat.format(counts.verifiedStores),
+      value: numberFormat.format(dashboard?.approvedProducers ?? 0),
       icon: CircleCheck,
     },
     {
       label: t('adminControlPanel.stats.pendingVerifications'),
-      value: numberFormat.format(counts.pendingStores),
+      value: numberFormat.format(dashboard?.pendingVerificationApplications ?? 0),
       icon: TriangleAlert,
     },
     {
-      label: t('adminControlPanel.stats.openTickets'),
-      value: numberFormat.format(counts.openTickets),
-      icon: Headset,
+      label: t('adminControlPanel.stats.totalOrders'),
+      value: numberFormat.format(dashboard?.totalOrders ?? 0),
+      icon: ShoppingBag,
     },
   ]
 
-  const userStatusData: StatusDatum[] = (
-    ['active', 'unverified', 'rejected', 'banned'] as const
-  ).map((status) => ({
-    status: t(`adminUsers.status.${status}`),
-    count: users.filter((user) => user.status === status).length,
+  const userStatusData: StatusDatum[] = [
+    {
+      status: t('adminUsers.status.active'),
+      count: dashboard?.accountCountsByStatus.active ?? 0,
+    },
+    {
+      status: t('adminUsers.status.banned'),
+      count: dashboard?.accountCountsByStatus.suspended ?? 0,
+    },
+  ]
+
+  const orderStatusData: StatusDatum[] = orderStatusKeys.map((status) => ({
+    status: t(`supplierOrders.status.${orderStatusLabelKeys[status]}`),
+    count: dashboard?.orderCountsByStatus[status] ?? 0,
   }))
 
-  const orderStatusData: StatusDatum[] = (
-    ['pending', 'accepted', 'completed', 'rejected'] as const
-  ).map((status) => ({
-    status: t(`supplierOrders.status.${status}`),
-    count: orders.filter((order) => order.status === status).length,
-  }))
-
-  const requestStatusData: StatusDatum[] = (
-    ['open', 'reviewing', 'closed'] as const
-  ).map((status) => ({
-    status: t(`customerService.status.${status}`),
-    count: requests.filter((request) => request.status === status).length,
-  }))
-
-  const recentUsers = useMemo(
-    () =>
-      [...users]
-        .sort(
-          (left, right) =>
-            new Date(right.joinedAt).getTime() - new Date(left.joinedAt).getTime(),
-        )
-        .slice(0, 5),
-    [users],
-  )
+  const recentStores = dashboard?.recentStores ?? []
+  const recentOrders = dashboard?.recentOrders ?? []
 
   const renderDashboardContent = (): ReactNode => {
     if (loading) return <DashboardLoading />
@@ -350,14 +338,6 @@ export function AdminControlPanelPage() {
             language={language}
             countLabel={t('adminControlPanel.chartCount')}
           />
-          <StatusChart
-            title={t('adminControlPanel.supportAnalytics')}
-            description={t('adminControlPanel.supportAnalyticsDescription')}
-            data={requestStatusData}
-            locale={locale}
-            language={language}
-            countLabel={t('adminControlPanel.chartCount')}
-          />
         </section>
 
         <section aria-labelledby="admin-recent-stores-heading">
@@ -373,12 +353,12 @@ export function AdminControlPanelPage() {
               </div>
               <CardAction className="admin-control-panel-completed-value">
                 <BadgeDollarSign aria-hidden="true" />
-                <span>{currencyFormat.format(counts.completedOrderValue)}</span>
+                <span>{currencyFormat.format(dashboard?.completedOrderValue ?? 0)}</span>
                 <small>{t('adminControlPanel.completedOrderValue')}</small>
               </CardAction>
             </CardHeader>
             <CardContent className="admin-control-panel-stores-content">
-              {recentUsers.length === 0 ? (
+              {recentStores.length === 0 ? (
                 <p className="admin-control-panel-empty">
                   {t('adminControlPanel.emptyStores')}
                 </p>
@@ -396,26 +376,32 @@ export function AdminControlPanelPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {recentUsers.map((user) => (
-                      <TableRow key={user.id}>
+                    {recentStores.map((store) => (
+                      <TableRow key={store.id}>
                         <TableCell className="admin-control-panel-store-name">
-                          {user.name[language] || user.name.en}
+                          {store.businessName ?? '—'}
                         </TableCell>
-                        <TableCell>{t(`adminUsers.roles.${user.role}`)}</TableCell>
                         <TableCell>
-                          {dateFormat.format(new Date(user.joinedAt))}
+                          {t(
+                            `adminUsers.roles.${
+                              store.role === 'producer' ? 'supplier' : 'cafe'
+                            }`,
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {dateFormat.format(new Date(store.createdAt))}
                         </TableCell>
                         <TableCell>
                           <Badge
                             variant={
-                              user.status === 'rejected' || user.status === 'banned'
-                                ? 'destructive'
-                                : user.status === 'active'
-                                  ? 'secondary'
-                                  : 'outline'
+                              store.status === 'suspended' ? 'destructive' : 'secondary'
                             }
                           >
-                            {t(`adminUsers.status.${user.status}`)}
+                            {t(
+                              store.status === 'suspended'
+                                ? 'adminUsers.status.banned'
+                                : 'adminUsers.status.active',
+                            )}
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -440,12 +426,12 @@ export function AdminControlPanelPage() {
               </div>
               <CardAction className="admin-control-panel-order-total">
                 <ShoppingBag aria-hidden="true" />
-                <span>{numberFormat.format(orders.length)}</span>
+                <span>{numberFormat.format(dashboard?.totalOrders ?? 0)}</span>
                 <small>{t('adminControlPanel.stats.totalOrders')}</small>
               </CardAction>
             </CardHeader>
             <CardContent className="admin-control-panel-stores-content">
-              {orders.length === 0 ? (
+              {recentOrders.length === 0 ? (
                 <p className="admin-control-panel-empty">
                   {t('adminControlPanel.emptyOrders')}
                 </p>
@@ -464,40 +450,35 @@ export function AdminControlPanelPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {[...orders]
-                      .sort(
-                        (left, right) =>
-                          new Date(right.createdAt).getTime() -
-                          new Date(left.createdAt).getTime(),
-                      )
-                      .slice(0, 5)
-                      .map((order) => (
-                        <TableRow key={order.id}>
-                          <TableCell className="admin-control-panel-store-name">
-                            {order.id}
-                          </TableCell>
-                          <TableCell>{order.buyer[language]}</TableCell>
-                          <TableCell>
-                            {dateFormat.format(new Date(order.createdAt))}
-                          </TableCell>
-                          <TableCell>
-                            {currencyFormat.format(order.quantity * order.unitPrice)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                order.status === 'rejected'
-                                  ? 'destructive'
-                                  : order.status === 'completed'
-                                    ? 'secondary'
-                                    : 'outline'
-                              }
-                            >
-                              {t(`supplierOrders.status.${order.status}`)}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                    {recentOrders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell className="admin-control-panel-store-name">
+                          {order.id}
+                        </TableCell>
+                        <TableCell>{order.cafeName ?? '—'}</TableCell>
+                        <TableCell>
+                          {dateFormat.format(new Date(order.createdAt))}
+                        </TableCell>
+                        <TableCell>
+                          {currencyFormat.format(order.totalAmount)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              order.status === 'rejected' || order.status === 'cancelled'
+                                ? 'destructive'
+                                : order.status === 'completed'
+                                  ? 'secondary'
+                                  : 'outline'
+                            }
+                          >
+                            {t(
+                              `supplierOrders.status.${orderStatusLabelKeys[order.status]}`,
+                            )}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               )}
@@ -522,7 +503,6 @@ export function AdminControlPanelPage() {
               {t('adminControlPanel.description')}
             </p>
           </div>
-          <Badge variant="outline">{t('adminControlPanel.demoData')}</Badge>
         </header>
         {renderDashboardContent()}
       </div>

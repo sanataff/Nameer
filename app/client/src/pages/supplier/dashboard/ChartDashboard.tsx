@@ -5,18 +5,30 @@ import { CircleDollarSign, ShoppingBag, Target } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { BarChart, CartesianGrid, XAxis, Bar } from "recharts"
 import { usePageTitle } from '@/hooks/use-page-title'
+import { useEffect, useState } from 'react'
+import { useDashboardsApi, type ProducerDashboard } from '@/api/dashboards'
 
 
 type ChartDashboard = {
   view: 'dashboard' | 'products' | 'orders'
 }
 export default function ChartDashboard({view}: ChartDashboard){
-  const completedOrders = 26
+  const { getProducerDashboard } = useDashboardsApi()
+  const [dashboard, setDashboard] = useState<ProducerDashboard | null>(null)
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading')
+  useEffect(() => {
+    let active = true
+    getProducerDashboard()
+      .then((data) => { if (active) { setDashboard(data); setStatus('ready') } })
+      .catch(() => { if (active) { setDashboard(null); setStatus('error') } })
+    return () => { active = false }
+  }, [getProducerDashboard])
+  const completedOrders = dashboard?.completedOrdersThisMonth ?? 0
     const { t, i18n: translation } = useTranslation()
       const language = translation.resolvedLanguage?.split('-')[0] ?? 'ar'
 
-    const monthlyRevenueAmount = 4250
-  const monthlyTargetAmount = 6000
+    const monthlyRevenueAmount = dashboard?.monthlyRevenue ?? 0
+  const monthlyTargetAmount = dashboard?.monthlyTarget ?? 0
   const revenue = new Intl.NumberFormat(language === 'ar' ? 'ar-SA' : 'en-SA', {
     style: 'currency',
     currency: 'SAR',
@@ -26,10 +38,9 @@ export default function ChartDashboard({view}: ChartDashboard){
     new Intl.NumberFormat(language === 'ar' ? 'ar-SA' : 'en-SA', {
       maximumFractionDigits: 0,
     }).format(amount)
-  const targetProgress = Math.min(
-    Math.round((monthlyRevenueAmount / monthlyTargetAmount) * 100),
-    100,
-  )
+  const targetProgress = monthlyTargetAmount > 0
+    ? Math.min(Math.round((monthlyRevenueAmount / monthlyTargetAmount) * 100), 100)
+    : 0
   const targetRemaining = Math.max(monthlyTargetAmount - monthlyRevenueAmount, 0)
   const currentMonth = new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA' : 'en-SA', {
     month: 'long',
@@ -43,15 +54,12 @@ export default function ChartDashboard({view}: ChartDashboard){
         ? 'supplierOrders.title'
         : 'supplierDashboard.title',
   ))
-      const sales = [
-    { label: t('supplierDashboard.chartDays.sat'), sales: 48 },
-    { label: t('supplierDashboard.chartDays.sun'), sales: 73 },
-    { label: t('supplierDashboard.chartDays.mon'), sales: 61 },
-    { label: t('supplierDashboard.chartDays.tue'), sales: 34 },
-    { label: t('supplierDashboard.chartDays.wed'), sales: 88 },
-    { label: t('supplierDashboard.chartDays.thu'), sales: 67 },
-    { label: t('supplierDashboard.chartDays.fri'), sales: 79 },
-  ]
+  const sales = (dashboard?.salesByDay ?? []).map(({ date, amount }) => ({
+    label: new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA' : 'en-SA', {
+      weekday: 'short',
+    }).format(new Date(`${date}T12:00:00Z`)),
+    sales: amount,
+  }))
   const salesChartConfig = {
     sales: {
       label: t('supplierDashboard.salesOverview'),
@@ -83,6 +91,18 @@ export default function ChartDashboard({view}: ChartDashboard){
     },
   ]
     return(
+      <>
+        {status === 'loading' && (
+          <p className="dashboard-status" role="status">
+            {t('supplierDashboard.loadingDashboard', { defaultValue: 'جارٍ تحميل لوحة التحكم...' })}
+          </p>
+        )}
+        {status === 'error' && (
+          <p className="dashboard-status" role="alert">
+            {t('supplierDashboard.loadError', { defaultValue: 'تعذر تحميل لوحة التحكم. حاول تحديث الصفحة.' })}
+          </p>
+        )}
+        {status !== 'error' && (
              <Card className="dashboard-chart-card">
                       <CardHeader>
                         <CardTitle>{t('supplierDashboard.salesOverview')}</CardTitle>
@@ -152,5 +172,7 @@ export default function ChartDashboard({view}: ChartDashboard){
                         </div>
                       </CardContent>
                     </Card>
+        )}
+      </>
     )
 }

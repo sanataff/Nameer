@@ -50,6 +50,7 @@ export interface UserUpdate {
   email: string
   phone: string
   role: UserRole
+  profile?: { phone: string }
 }
 
 export interface UserRegistration {
@@ -59,6 +60,9 @@ export interface UserRegistration {
   role: UserRole
   cafeApplication?: CafeApplicationDetails
 }
+
+import { useCallback } from 'react'
+import { useApi } from '@/lib/api'
 
 export const USERS_STORAGE_KEY = 'nameer:admin-users:v1'
 
@@ -340,4 +344,91 @@ export async function setUserStatus(
   users[index] = updated
   writeStoredUsers(users)
   return cloneUser(updated)
+}
+
+interface ApiAdminUser {
+  id: string
+  name: string
+  email: string
+  role: 'producer' | 'cafe'
+  status: 'active' | 'suspended'
+  profileCompleted: boolean
+  createdAt: string
+  profile: Record<string, unknown> | null
+}
+
+function mapAdminUser(user: ApiAdminUser): ManagedUser {
+  const profile = user.profile ?? {}
+  return {
+    id: user.id,
+    name: { en: user.name, ar: user.name },
+    email: user.email,
+    phone: typeof profile.phone === 'string' ? profile.phone : '',
+    role: user.role === 'producer' ? 'supplier' : 'cafe',
+    joinedAt: user.createdAt,
+    status: user.status === 'active' ? 'active' : 'banned',
+  }
+}
+
+export function useUsersApi() {
+  const request = useApi()
+
+  const listAllUsers = useCallback(async (): Promise<ManagedUser[]> => {
+    const first = await request<{
+      data: ApiAdminUser[]
+      meta: { page: number; limit: number; total: number; totalPages: number }
+    }>('/admin/users?page=1&limit=50')
+    const users = [...first.data]
+    for (let page = 2; page <= first.meta.totalPages; page += 1) {
+      const next = await request<{
+        data: ApiAdminUser[]
+        meta: { page: number; limit: number; total: number; totalPages: number }
+      }>(`/admin/users?page=${page}&limit=50`)
+      users.push(...next.data)
+    }
+    return users.map(mapAdminUser)
+  }, [request])
+
+  const updateUser = useCallback(async (
+    id: string,
+    input: UserUpdate,
+  ): Promise<ManagedUser> => {
+    const response = await request<{ data: ApiAdminUser }>(
+      `/admin/users/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: {
+          ...(input.role
+            ? { role: input.role === 'supplier' ? 'producer' : 'cafe' }
+            : {}),
+          profile: {
+            ...(input.name
+              ? { businessName: input.name.ar || input.name.en }
+              : {}),
+            phone: input.profile?.phone ?? input.phone,
+          },
+        },
+      },
+    )
+    return mapAdminUser(response.data)
+  }, [request])
+
+  const setUserStatus = useCallback(async (
+    id: string,
+    status: UserStatus,
+  ): Promise<ManagedUser> => {
+    if (status !== 'active' && status !== 'banned') {
+      throw new Error('This account status is not supported.')
+    }
+    const response = await request<{ data: ApiAdminUser }>(
+      `/admin/users/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: { status: status === 'banned' ? 'suspended' : 'active' },
+      },
+    )
+    return mapAdminUser(response.data)
+  }, [request])
+
+  return { listAllUsers, updateUser, setUserStatus }
 }

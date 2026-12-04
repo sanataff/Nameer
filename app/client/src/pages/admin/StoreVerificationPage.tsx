@@ -14,13 +14,13 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router'
+import { ApiRequestError } from '@/lib/api'
 import {
-  listUsers,
-  setUserStatus,
-  type ManagedUser,
-  type UserRole,
-  type UserStatus,
-} from '@/api/users'
+  useVerificationsApi,
+  type VerificationDecision,
+  type VerificationStatus,
+  type VerificationSummary,
+} from '@/api/verifications'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,12 +43,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { AdminSummaryCards } from './AdminSummaryCards'
 import './store-verification.css'
 
-type VerificationFilter = 'all' | UserRole | 'unverified'
+type VerificationFilter = 'all' | VerificationStatus
 
 interface ToastMessage {
   id: number
@@ -56,24 +57,28 @@ interface ToastMessage {
   tone: 'success' | 'error'
 }
 
+const REVIEW_REASON_MAX_LENGTH = 1000
+
 export function StoreVerificationPage() {
   const { t, i18n } = useTranslation()
   const language: 'ar' | 'en' =
     i18n.resolvedLanguage?.split('-')[0] === 'en' ? 'en' : 'ar'
   const locale = language === 'ar' ? 'ar-SA' : 'en-SA'
-  const [users, setUsers] = useState<ManagedUser[]>([])
+  const [applications, setApplications] = useState<VerificationSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<VerificationFilter>('all')
-  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set())
+  const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [reviewAction, setReviewAction] = useState<{
-    user: ManagedUser
-    status: 'active' | 'rejected'
+    application: VerificationSummary
+    status: VerificationDecision
   } | null>(null)
+  const [reason, setReason] = useState('')
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const toastId = useRef(0)
+  const { listAllVerifications, reviewVerification } = useVerificationsApi()
 
   usePageTitle(t('storeVerification.title'))
 
@@ -90,9 +95,10 @@ export function StoreVerificationPage() {
 
   useEffect(() => {
     let active = true
-    listUsers()
+
+    listAllVerifications()
       .then((data) => {
-        if (active) setUsers(data)
+        if (active) setApplications(data)
       })
       .catch(() => {
         if (active) setLoadError(true)
@@ -100,10 +106,11 @@ export function StoreVerificationPage() {
       .finally(() => {
         if (active) setLoading(false)
       })
+
     return () => {
       active = false
     }
-  }, [reloadKey])
+  }, [listAllVerifications, reloadKey])
 
   useEffect(() => {
     if (!toast) return
@@ -116,80 +123,105 @@ export function StoreVerificationPage() {
     setToast({ id: toastId.current, message, tone })
   }
 
-  const verificationUsers = useMemo(
-    () => users.filter((user) => user.status !== 'banned'),
-    [users],
-  )
-
   const counts = useMemo(
     () => ({
-      all: verificationUsers.length,
-      supplier: verificationUsers.filter((user) => user.role === 'supplier').length,
-      cafe: verificationUsers.filter((user) => user.role === 'cafe').length,
-      unverified: verificationUsers.filter((user) => user.status === 'unverified').length,
-      active: verificationUsers.filter((user) => user.status === 'active').length,
-      rejected: verificationUsers.filter((user) => user.status === 'rejected').length,
+      all: applications.length,
+      pending: applications.filter((application) => application.status === 'pending')
+        .length,
+      approved: applications.filter(
+        (application) => application.status === 'approved',
+      ).length,
+      rejected: applications.filter(
+        (application) => application.status === 'rejected',
+      ).length,
     }),
-    [verificationUsers],
+    [applications],
   )
 
-  const filteredUsers = useMemo(() => {
+  const filteredApplications = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
-    return verificationUsers.filter((user) => {
-      if (filter === 'unverified' && user.status !== 'unverified') return false
-      if (filter !== 'all' && filter !== 'unverified' && user.role !== filter) {
-        return false
-      }
+
+    return applications.filter((application) => {
+      if (filter !== 'all' && application.status !== filter) return false
       if (!needle) return true
+
       return [
-        user.name.en,
-        user.name.ar,
-        user.email,
-        user.phone,
-        t(`adminUsers.roles.${user.role}`),
+        application.producer.name.en,
+        application.producer.name.ar,
+        application.producer.city,
       ]
         .join(' ')
         .toLocaleLowerCase()
         .includes(needle)
     })
-  }, [filter, query, t, verificationUsers])
+  }, [applications, filter, query])
 
-  async function reviewUser(user: ManagedUser, status: 'active' | 'rejected') {
-    setPendingIds((previous) => new Set(previous).add(user.id))
-    try {
-      const updated = await setUserStatus(user.id, status)
-      setUsers((previous) =>
-        previous.map((item) => (item.id === updated.id ? updated : item)),
-      )
-      showToast(
-        t(status === 'active' ? 'storeVerification.approveSuccess' : 'storeVerification.rejectSuccess'),
-      )
-    } catch {
-      showToast(t('storeVerification.updateError'), 'error')
-    } finally {
-      setPendingIds((previous) => {
-        const next = new Set(previous)
-        next.delete(user.id)
-        return next
-      })
-    }
+  function openReview(
+    application: VerificationSummary,
+    status: VerificationDecision,
+  ) {
+    setReason('')
+    setReviewAction({ application, status })
   }
 
   async function confirmReviewAction() {
     if (!reviewAction) return
-    const action = reviewAction
-    await reviewUser(action.user, action.status)
-    setReviewAction(null)
+
+    const trimmedReason = reason.trim()
+    if (!trimmedReason) {
+      showToast(t('storeVerification.reasonRequired'), 'error')
+      return
+    }
+
+    const { application, status } = reviewAction
+    setReviewingId(application.id)
+
+    try {
+      const result = await reviewVerification(application.id, {
+        status,
+        reason: trimmedReason,
+      })
+
+      setApplications((previous) =>
+        previous.map((item) =>
+          item.id === application.id ? { ...item, status: result.status } : item,
+        ),
+      )
+      setReviewAction(null)
+      setReason('')
+      showToast(
+        t(
+          status === 'approved'
+            ? 'storeVerification.approveSuccess'
+            : 'storeVerification.rejectSuccess',
+        ),
+      )
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        setReviewAction(null)
+        setReason('')
+        setLoading(true)
+        setReloadKey((key) => key + 1)
+        showToast(t('storeVerification.alreadyReviewed'), 'error')
+      } else {
+        showToast(t('storeVerification.updateError'), 'error')
+      }
+    } finally {
+      setReviewingId(null)
+    }
   }
 
-  function statusBadge(status: UserStatus) {
+  function statusBadge(status: VerificationStatus) {
     const variant =
-      status === 'rejected' || status === 'banned'
+      status === 'rejected'
         ? 'destructive'
-        : status === 'active'
+        : status === 'approved'
           ? 'secondary'
           : 'outline'
-    return <Badge variant={variant}>{t(`adminUsers.status.${status}`)}</Badge>
+
+    return (
+      <Badge variant={variant}>{t(`storeVerification.status.${status}`)}</Badge>
+    )
   }
 
   const summaryMetrics = [
@@ -199,299 +231,319 @@ export function StoreVerificationPage() {
       icon: UsersRound,
     },
     {
-      label: t('adminUsers.status.active'),
-      value: numberFormat.format(counts.active),
+      label: t('storeVerification.summary.approved'),
+      value: numberFormat.format(counts.approved),
       icon: CircleCheck,
     },
     {
-      label: t('storeVerification.filters.unverified'),
-      value: numberFormat.format(counts.unverified),
+      label: t('storeVerification.summary.pending'),
+      value: numberFormat.format(counts.pending),
       icon: Clock3,
     },
     {
-      label: t('adminUsers.status.rejected'),
+      label: t('storeVerification.summary.rejected'),
       value: numberFormat.format(counts.rejected),
       icon: CircleX,
     },
   ]
 
   return (
-      <div className="store-verification-page">
-        <div className="store-verification-content">
-          <header className="store-verification-header">
-            <div className="store-verification-heading">
-              <p className="store-verification-eyebrow">
-                <Store aria-hidden="true" />
-                {t('adminUsers.portalLabel')}
-              </p>
-              <h1>{t('storeVerification.title')}</h1>
-              <p className="store-verification-description">
-                {t('storeVerification.description')}
-              </p>
-            </div>
-            <div className="store-verification-header-actions">
-              <Link
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                to="/admin/users"
-              >
-                <UsersRound data-icon="inline-start" />
-                {t('adminUsers.title')}
-              </Link>
-              <Link
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                to="/admin/customer-service"
-              >
-                <Headset data-icon="inline-start" />
-                {t('customerService.title')}
-              </Link>
-              <Badge variant="outline">{t('adminUsers.demoData')}</Badge>
-            </div>
-          </header>
-
-          <AdminSummaryCards
-            ariaLabel={t('storeVerification.summary.label')}
-            loading={loading}
-            metrics={summaryMetrics}
-          />
-
-          <section
-            className="store-verification-toolbar"
-            aria-label={t('storeVerification.filtersLabel')}
-          >
-            <label className="store-verification-search">
-              <Search aria-hidden="true" />
-              <Input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('storeVerification.searchPlaceholder')}
-                aria-label={t('storeVerification.searchPlaceholder')}
-              />
-            </label>
-
-            <ToggleGroup
-              aria-label={t('storeVerification.filtersLabel')}
-              className="store-verification-filters"
-              value={[filter]}
-              variant="outline"
-              size="sm"
-              spacing={0}
-              onValueChange={(values) => {
-                const value = values[0]
-                if (
-                  value === 'all' ||
-                  value === 'supplier' ||
-                  value === 'cafe' ||
-                  value === 'unverified'
-                ) {
-                  setFilter(value)
-                }
-              }}
-            >
-              {(['all', 'supplier', 'cafe', 'unverified'] as const).map((value) => (
-                <ToggleGroupItem key={value} value={value}>
-                  {t(`storeVerification.filters.${value}`)}
-                  <span className="store-verification-filter-count">
-                    {numberFormat.format(counts[value])}
-                  </span>
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </section>
-
-          <section
-            className="store-verification-panel"
-            aria-label={t('storeVerification.title')}
-          >
-            <Table className="store-verification-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('storeVerification.columns.name')}</TableHead>
-                  <TableHead>{t('storeVerification.columns.type')}</TableHead>
-                  <TableHead>{t('storeVerification.columns.registered')}</TableHead>
-                  <TableHead>{t('adminUsers.columns.status')}</TableHead>
-                  <TableHead className="store-verification-actions-heading">
-                    <span className="sr-only">
-                      {t('storeVerification.columns.actions')}
-                    </span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading &&
-                  Array.from({ length: 3 }, (_, index) => (
-                    <TableRow key={`loading-${index}`}>
-                      {Array.from({ length: 5 }, (_, cellIndex) => (
-                        <TableCell key={`loading-${index}-${cellIndex}`}>
-                          <Skeleton className="h-5 w-20" />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                {!loading && loadError && (
-                  <TableRow>
-                    <TableCell className="store-verification-message" colSpan={5}>
-                      <p role="alert">{t('adminUsers.loadError')}</p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setLoading(true)
-                          setLoadError(false)
-                          setReloadKey((key) => key + 1)
-                        }}
-                      >
-                        <RefreshCw data-icon="inline-start" />
-                        {t('adminUsers.retry')}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!loading && !loadError && filteredUsers.length === 0 && (
-                  <TableRow>
-                    <TableCell className="store-verification-message" colSpan={5}>
-                      {t('storeVerification.empty')}
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!loading &&
-                  !loadError &&
-                  filteredUsers.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="store-verification-name">
-                        {user.name[language] || user.name.en}
-                      </TableCell>
-                      <TableCell>{t(`adminUsers.roles.${user.role}`)}</TableCell>
-                      <TableCell>
-                        {dateFormat.format(new Date(user.joinedAt))}
-                      </TableCell>
-                      <TableCell>{statusBadge(user.status)}</TableCell>
-                      <TableCell>
-                        {(user.role === 'cafe' || user.status === 'unverified') && (
-                          <div className="store-verification-actions">
-                            {user.role === 'cafe' && (
-                              <Link
-                                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                                to={`/admin/store-verification/${encodeURIComponent(user.id)}`}
-                                aria-label={t('storeVerification.viewApplicationForUser', {
-                                  name: user.name[language] || user.name.en,
-                                })}
-                              >
-                                <Eye data-icon="inline-start" />
-                                {t('storeVerification.viewApplication')}
-                              </Link>
-                            )}
-                            {user.status === 'unverified' && (
-                              <>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled={pendingIds.has(user.id)}
-                                  aria-label={t('storeVerification.approveUser', {
-                                    name: user.name[language] || user.name.en,
-                                  })}
-                                  onClick={() =>
-                                    setReviewAction({ user, status: 'active' })
-                                  }
-                                >
-                                  <Check data-icon="inline-start" />
-                                  {t('storeVerification.approve')}
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={pendingIds.has(user.id)}
-                                  aria-label={t('storeVerification.rejectUser', {
-                                    name: user.name[language] || user.name.en,
-                                  })}
-                                  onClick={() =>
-                                    setReviewAction({ user, status: 'rejected' })
-                                  }
-                                >
-                                  <X data-icon="inline-start" />
-                                  {t('storeVerification.reject')}
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </section>
-
-          <p className="store-verification-footnote">
-            {t('storeVerification.demoNote')}
-          </p>
-        </div>
-        <AlertDialog
-          open={reviewAction !== null}
-          onOpenChange={(open) => {
-            if (!open && pendingIds.size === 0) setReviewAction(null)
-          }}
-        >
-          {reviewAction && (
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t(
-                    reviewAction.status === 'active'
-                      ? 'storeVerification.confirm.approveTitle'
-                      : 'storeVerification.confirm.rejectTitle',
-                  )}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t(
-                    reviewAction.status === 'active'
-                      ? 'storeVerification.confirm.approveDescription'
-                      : 'storeVerification.confirm.rejectDescription',
-                    {
-                      name:
-                        reviewAction.user.name[language] ||
-                        reviewAction.user.name.en,
-                    },
-                  )}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel
-                  disabled={pendingIds.has(reviewAction.user.id)}
-                >
-                  {t('adminUsers.cancel')}
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  variant={
-                    reviewAction.status === 'rejected' ? 'destructive' : 'default'
-                  }
-                  disabled={pendingIds.has(reviewAction.user.id)}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    void confirmReviewAction()
-                  }}
-                >
-                  {pendingIds.has(reviewAction.user.id)
-                    ? t('storeVerification.processing')
-                    : reviewAction.status === 'active'
-                      ? t('storeVerification.approve')
-                      : t('storeVerification.reject')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          )}
-        </AlertDialog>
-        {toast && (
-          <div
-            key={toast.id}
-            className={`store-verification-toast store-verification-toast--${toast.tone}`}
-            role={toast.tone === 'error' ? 'alert' : 'status'}
-          >
-            {toast.message}
+    <div className="store-verification-page">
+      <div className="store-verification-content">
+        <header className="store-verification-header">
+          <div className="store-verification-heading">
+            <p className="store-verification-eyebrow">
+              <Store aria-hidden="true" />
+              {t('adminUsers.portalLabel')}
+            </p>
+            <h1>{t('storeVerification.title')}</h1>
+            <p className="store-verification-description">
+              {t('storeVerification.description')}
+            </p>
           </div>
-        )}
+          <div className="store-verification-header-actions">
+            <Link
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              to="/admin/users"
+            >
+              <UsersRound data-icon="inline-start" />
+              {t('adminUsers.title')}
+            </Link>
+            <Link
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              to="/admin/customer-service"
+            >
+              <Headset data-icon="inline-start" />
+              {t('customerService.title')}
+            </Link>
+          </div>
+        </header>
+
+        <AdminSummaryCards
+          ariaLabel={t('storeVerification.summary.label')}
+          loading={loading}
+          metrics={summaryMetrics}
+        />
+
+        <section
+          className="store-verification-toolbar"
+          aria-label={t('storeVerification.filtersLabel')}
+        >
+          <label className="store-verification-search">
+            <Search aria-hidden="true" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('storeVerification.searchPlaceholder')}
+              aria-label={t('storeVerification.searchPlaceholder')}
+            />
+          </label>
+
+          <ToggleGroup
+            aria-label={t('storeVerification.filtersLabel')}
+            className="store-verification-filters"
+            value={[filter]}
+            variant="outline"
+            size="sm"
+            spacing={0}
+            onValueChange={(values) => {
+              const value = values[0]
+              if (
+                value === 'all' ||
+                value === 'pending' ||
+                value === 'approved' ||
+                value === 'rejected'
+              ) {
+                setFilter(value)
+              }
+            }}
+          >
+            {(['all', 'pending', 'approved', 'rejected'] as const).map((value) => (
+              <ToggleGroupItem key={value} value={value}>
+                {t(`storeVerification.filters.${value}`)}
+                <span className="store-verification-filter-count">
+                  {numberFormat.format(counts[value])}
+                </span>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </section>
+
+        <section
+          className="store-verification-panel"
+          aria-label={t('storeVerification.title')}
+        >
+          <Table className="store-verification-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('storeVerification.columns.name')}</TableHead>
+                <TableHead>{t('storeVerification.columns.city')}</TableHead>
+                <TableHead>{t('storeVerification.columns.submitted')}</TableHead>
+                <TableHead>{t('adminUsers.columns.status')}</TableHead>
+                <TableHead className="store-verification-actions-heading">
+                  <span className="sr-only">
+                    {t('storeVerification.columns.actions')}
+                  </span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading &&
+                Array.from({ length: 3 }, (_, index) => (
+                  <TableRow key={`loading-${index}`}>
+                    {Array.from({ length: 5 }, (_, cellIndex) => (
+                      <TableCell key={`loading-${index}-${cellIndex}`}>
+                        <Skeleton className="h-5 w-20" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              {!loading && loadError && (
+                <TableRow>
+                  <TableCell className="store-verification-message" colSpan={5}>
+                    <p role="alert">{t('storeVerification.loadError')}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setLoading(true)
+                        setLoadError(false)
+                        setReloadKey((key) => key + 1)
+                      }}
+                    >
+                      <RefreshCw data-icon="inline-start" />
+                      {t('adminUsers.retry')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && !loadError && filteredApplications.length === 0 && (
+                <TableRow>
+                  <TableCell className="store-verification-message" colSpan={5}>
+                    {t('storeVerification.empty')}
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading &&
+                !loadError &&
+                filteredApplications.map((application) => {
+                  const displayName =
+                    application.producer.name[language] ||
+                    application.producer.name.en
+
+                  return (
+                    <TableRow key={application.id}>
+                      <TableCell className="store-verification-name">
+                        {displayName}
+                      </TableCell>
+                      <TableCell>{application.producer.city || '—'}</TableCell>
+                      <TableCell>
+                        {dateFormat.format(new Date(application.submittedAt))}
+                      </TableCell>
+                      <TableCell>{statusBadge(application.status)}</TableCell>
+                      <TableCell>
+                        <div className="store-verification-actions">
+                          <Link
+                            className={buttonVariants({
+                              variant: 'outline',
+                              size: 'sm',
+                            })}
+                            to={`/admin/store-verification/${encodeURIComponent(application.id)}`}
+                            aria-label={t(
+                              'storeVerification.viewApplicationForUser',
+                              { name: displayName },
+                            )}
+                          >
+                            <Eye data-icon="inline-start" />
+                            {t('storeVerification.viewApplication')}
+                          </Link>
+                          {application.status === 'pending' && (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={reviewingId === application.id}
+                                aria-label={t('storeVerification.approveUser', {
+                                  name: displayName,
+                                })}
+                                onClick={() =>
+                                  openReview(application, 'approved')
+                                }
+                              >
+                                <Check data-icon="inline-start" />
+                                {t('storeVerification.approve')}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={reviewingId === application.id}
+                                aria-label={t('storeVerification.rejectUser', {
+                                  name: displayName,
+                                })}
+                                onClick={() =>
+                                  openReview(application, 'rejected')
+                                }
+                              >
+                                <X data-icon="inline-start" />
+                                {t('storeVerification.reject')}
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+            </TableBody>
+          </Table>
+        </section>
       </div>
+
+      <AlertDialog
+        open={reviewAction !== null}
+        onOpenChange={(open) => {
+          if (!open && reviewingId === null) {
+            setReviewAction(null)
+            setReason('')
+          }
+        }}
+      >
+        {reviewAction && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t(
+                  reviewAction.status === 'approved'
+                    ? 'storeVerification.confirm.approveTitle'
+                    : 'storeVerification.confirm.rejectTitle',
+                )}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(
+                  reviewAction.status === 'approved'
+                    ? 'storeVerification.confirm.approveDescription'
+                    : 'storeVerification.confirm.rejectDescription',
+                  {
+                    name:
+                      reviewAction.application.producer.name[language] ||
+                      reviewAction.application.producer.name.en,
+                  },
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            <div className="store-verification-reason">
+              <label htmlFor="store-verification-reason">
+                {t('storeVerification.reasonLabel')}
+              </label>
+              <Textarea
+                id="store-verification-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder={t('storeVerification.reasonPlaceholder')}
+                maxLength={REVIEW_REASON_MAX_LENGTH}
+                disabled={reviewingId !== null}
+              />
+              <p>{reason.length}/{REVIEW_REASON_MAX_LENGTH}</p>
+            </div>
+
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={reviewingId !== null}>
+                {t('adminUsers.cancel')}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                variant={
+                  reviewAction.status === 'rejected' ? 'destructive' : 'default'
+                }
+                disabled={reviewingId !== null || !reason.trim()}
+                onClick={(event) => {
+                  event.preventDefault()
+                  void confirmReviewAction()
+                }}
+              >
+                {reviewingId !== null
+                  ? t('storeVerification.processing')
+                  : reviewAction.status === 'approved'
+                    ? t('storeVerification.approve')
+                    : t('storeVerification.reject')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
+
+      {toast && (
+        <div
+          key={toast.id}
+          className={`store-verification-toast store-verification-toast--${toast.tone}`}
+          role={toast.tone === 'error' ? 'alert' : 'status'}
+        >
+          {toast.message}
+        </div>
+      )}
+    </div>
   )
 }

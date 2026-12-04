@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import {
   Ban,
   CircleCheck,
-  Clock3,
   Eye,
   Headset,
   Pencil,
@@ -21,10 +20,7 @@ import {
   type CustomerServiceRequest,
 } from '@/api/customer-service'
 import {
-  listUsers,
-  setUserStatus,
-  updateUser,
-  USERS_STORAGE_KEY,
+  useUsersApi,
   type ManagedUser,
   type UserStatus,
 } from '@/api/users'
@@ -71,7 +67,7 @@ import { usePageTitle } from '@/hooks/use-page-title'
 import { AdminSummaryCards } from './AdminSummaryCards'
 import './users.css'
 
-type StatusFilter = 'all' | UserStatus
+type StatusFilter = 'all' | 'active' | 'banned'
 
 interface ToastMessage {
   id: number
@@ -79,6 +75,9 @@ interface ToastMessage {
   tone: 'success' | 'error'
 }
 
+// This page uses GET /admin/users and the admin user PATCH endpoints. Account
+// status is active/suspended; `suspended` is shown in the UI as "banned".
+// Customer service requests stay mock until that API exists.
 export function AdminUsersPage() {
   const { t, i18n } = useTranslation()
   const language: 'ar' | 'en' =
@@ -104,6 +103,7 @@ export function AdminUsersPage() {
   const [saveError, setSaveError] = useState('')
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const toastId = useRef(0)
+  const { listAllUsers, updateUser, setUserStatus } = useUsersApi()
 
   usePageTitle(t('adminUsers.title'))
 
@@ -116,7 +116,7 @@ export function AdminUsersPage() {
   useEffect(() => {
     let active = true
     Promise.all([
-      listUsers()
+      listAllUsers()
         .then((data) => {
           if (active) setUsers(data)
         })
@@ -140,19 +140,17 @@ export function AdminUsersPage() {
     return () => {
       active = false
     }
-  }, [reloadKey])
+  }, [listAllUsers, reloadKey])
 
   useEffect(() => {
     function handleStorage(event: StorageEvent) {
       if (
-        event.key !== USERS_STORAGE_KEY &&
         event.key !== CUSTOMER_REQUESTS_STORAGE_KEY &&
         event.key !== null
       ) {
         return
       }
       setLoading(true)
-      setLoadError(false)
       setRequestLoadError(false)
       setReloadKey((key) => key + 1)
     }
@@ -190,9 +188,8 @@ export function AdminUsersPage() {
     () => ({
       all: users.length,
       active: users.filter((user) => user.status === 'active').length,
-      unverified: users.filter((user) => user.status === 'unverified').length,
-      rejected: users.filter((user) => user.status === 'rejected').length,
       banned: users.filter((user) => user.status === 'banned').length,
+      suppliers: users.filter((user) => user.role === 'supplier').length,
     }),
     [users],
   )
@@ -222,16 +219,9 @@ export function AdminUsersPage() {
     setSaveError('')
 
     const formData = new FormData(event.currentTarget)
-    const name = String(formData.get('name') ?? '').trim()
-    const email = String(formData.get('email') ?? '').trim()
     const phone = String(formData.get('phone') ?? '').trim()
     const roleValue = String(formData.get('role') ?? '')
-    if (
-      !name ||
-      !email ||
-      !phone ||
-      (roleValue !== 'supplier' && roleValue !== 'cafe')
-    ) {
+    if (!phone || (roleValue !== 'supplier' && roleValue !== 'cafe')) {
       setSaveError(t('adminUsers.saveError'))
       setSaving(false)
       return
@@ -239,10 +229,11 @@ export function AdminUsersPage() {
 
     try {
       const updated = await updateUser(editingUser.id, {
-        name: { ...editingUser.name, [language]: name },
-        email,
+        name: editingUser.name,
+        email: editingUser.email,
         phone,
         role: roleValue,
+        profile: { phone },
       })
       setUsers((previous) =>
         previous.map((user) => (user.id === updated.id ? updated : user)),
@@ -285,14 +276,8 @@ export function AdminUsersPage() {
   }
 
   function statusBadge(status: UserStatus) {
-    const variant =
-      status === 'banned' || status === 'rejected'
-        ? 'destructive'
-        : status === 'active'
-          ? 'secondary'
-          : 'outline'
     return (
-      <Badge variant={variant}>
+      <Badge variant={status === 'banned' ? 'destructive' : 'secondary'}>
         {t(`adminUsers.status.${status}`)}
       </Badge>
     )
@@ -330,9 +315,9 @@ export function AdminUsersPage() {
       icon: CircleCheck,
     },
     {
-      label: t('adminUsers.status.unverified'),
-      value: numberFormat.format(counts.unverified),
-      icon: Clock3,
+      label: t('adminUsers.roles.supplier'),
+      value: numberFormat.format(counts.suppliers),
+      icon: Store,
     },
     {
       label: t('adminUsers.status.banned'),
@@ -388,18 +373,12 @@ export function AdminUsersPage() {
             spacing={0}
             onValueChange={(values) => {
               const value = values[0]
-              if (
-                value === 'all' ||
-                value === 'active' ||
-                value === 'unverified' ||
-                value === 'rejected' ||
-                value === 'banned'
-              ) {
+              if (value === 'all' || value === 'active' || value === 'banned') {
                 setFilter(value)
               }
             }}
           >
-            {(['all', 'active', 'unverified', 'rejected', 'banned'] as const).map((status) => (
+            {(['all', 'active', 'banned'] as const).map((status) => (
               <ToggleGroupItem key={status} value={status}>
                 {t(`adminUsers.filters.${status}`)}
                 <span className="admin-users-filter-count">
@@ -667,7 +646,7 @@ export function AdminUsersPage() {
                     id="admin-user-name"
                     name="name"
                     defaultValue={editingUser.name[language] || editingUser.name.en}
-                    required
+                    disabled
                   />
                 </Field>
                 <Field>
@@ -678,7 +657,7 @@ export function AdminUsersPage() {
                     type="email"
                     dir="ltr"
                     defaultValue={editingUser.email}
-                    required
+                    disabled
                   />
                 </Field>
                 <Field>

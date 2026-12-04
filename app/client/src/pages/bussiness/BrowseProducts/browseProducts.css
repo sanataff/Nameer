@@ -594,6 +594,17 @@
   line-height: 1.9;
 }
 
+.dessert-reviews-status {
+  margin: 1rem 0 0;
+  color: #776d64;
+  font-size: 0.8rem;
+}
+
+.dessert-review-avatar svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
 .browse-products-empty {
   display: grid;
   min-height: 17rem;

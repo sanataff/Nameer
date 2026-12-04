@@ -21,7 +21,7 @@ export default function VendorCard({
         aria-label={`${vendor.name} — ${vendor.specialty}`}
       >
         <img className="marketplace-vendor-image" src={vendor.artwork} alt="" />
-        <span className="marketplace-artwork-tag">{vendor.tag}</span>
+        {vendor.tag && <span className="marketplace-artwork-tag">{vendor.tag}</span>}
         <button
           className={`marketplace-favorite${isFavorite ? ' is-favorite' : ''}`}
           type="button"
@@ -49,14 +49,18 @@ export default function VendorCard({
         <h3>{vendor.name}</h3>
         <p className="marketplace-vendor-specialty">{vendor.specialty}</p>
         <div className="marketplace-vendor-details">
-          <span>
-            <Clock3 aria-hidden="true" />
-            {vendor.delivery}
-          </span>
-          <span>
-            <ShoppingBag aria-hidden="true" />
-            حد أدنى {vendor.minimum}
-          </span>
+          {vendor.delivery && (
+            <span>
+              <Clock3 aria-hidden="true" />
+              {vendor.delivery}
+            </span>
+          )}
+          {vendor.minimum && (
+            <span>
+              <ShoppingBag aria-hidden="true" />
+              حد أدنى {vendor.minimum}
+            </span>
+          )}
         </div>
         <div className="marketplace-vendor-buttons">
           <Link

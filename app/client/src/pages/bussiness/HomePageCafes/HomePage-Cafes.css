@@ -634,6 +634,12 @@
   transform: translateY(-1px);
 }
 
+.marketplace-vendors-status {
+  margin: 2rem 0;
+  color: var(--muted-foreground, #8a7c6d);
+  font-size: 0.9rem;
+}
+
 .marketplace-empty-state {
   display: grid;
   min-height: 17rem;

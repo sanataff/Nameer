@@ -31,7 +31,6 @@ export function mergeCartItems(current: CartProduct[], additions: CartProduct[])
   return next
 }
 
-// MOCK DATA: two sample products; changes remain in memory only.
 export const sampleCart: CartProduct[] = [
   { id: 'brownie-classic', name: 'براوني الشوكولاتة', business: 'حلويات ليلى', unitPrice: 15, quantity: 20,
     image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=500&q=80' },
