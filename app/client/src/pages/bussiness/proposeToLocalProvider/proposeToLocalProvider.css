@@ -8,9 +8,7 @@
   --proposal-border: #ece7e1;
   --proposal-soft: #fbf9f6;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 87% 2%, rgb(183 122 64 / 5%), transparent 25rem),
-    #fff;
+  background: #fff;
   color: var(--proposal-ink);
   font-family: "Noto Sans Arabic Variable", Tahoma, sans-serif;
 }
@@ -21,7 +19,6 @@
   z-index: 20;
   border-block-end: 1px solid #e8d7c6;
   background: rgb(255 255 255 / 94%);
-  box-shadow: 0 2px 12px rgb(49 35 23 / 3%);
   backdrop-filter: blur(14px);
 }
 
@@ -83,13 +80,14 @@
   border-radius: 0.75rem;
   background: #faf9f7;
   padding-inline: 0.9rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color 160ms ease, background 160ms ease;
 }
 
 .proposal-search:focus-within {
   border-color: #c99a6e;
   background: #fff;
-  box-shadow: 0 0 0 3px rgb(183 122 64 / 11%);
+  outline: 2px solid rgb(183 122 64 / 11%);
+  outline-offset: 2px;
 }
 
 .proposal-search > svg {
@@ -172,12 +170,11 @@
   margin-inline-start: 0.35rem;
   padding-inline: 1rem;
   text-decoration: none;
-  transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: background 160ms ease, transform 160ms ease;
 }
 
 .proposal-orders-button:hover {
   background: #704224;
-  box-shadow: 0 5px 14px rgb(103 66 36 / 16%);
   transform: translateY(-1px);
 }
 
@@ -261,7 +258,6 @@
   border: 1px solid var(--proposal-border);
   border-radius: 1.1rem;
   background: #fff;
-  box-shadow: 0 8px 26px rgb(48 36 25 / 4%);
 }
 
 .request-summary-card {
@@ -556,7 +552,8 @@
 .proposal-field [data-slot="textarea"]:focus-visible,
 .proposal-select-wrap select:focus-visible {
   border-color: #bd8a5e;
-  box-shadow: 0 0 0 3px rgb(183 122 64 / 12%);
+  outline: 2px solid rgb(183 122 64 / 12%);
+  outline-offset: 2px;
 }
 
 .proposal-field-hint {
@@ -732,7 +729,6 @@
 .proposal-form-actions .proposal-submit-button:hover {
   border-color: #704224;
   background: #704224;
-  box-shadow: 0 5px 14px rgb(103 66 36 / 14%);
 }
 
 .proposal-form-actions .proposal-draft-button {

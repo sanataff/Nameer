@@ -1,7 +1,7 @@
 .shopping-cart-page { min-height: 100dvh; background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
 .shopping-cart-header { border-bottom: 2px solid var(--primary); }
 .shopping-cart-header nav { min-height: 64px; padding: 12px clamp(16px, 3.3vw, 50px); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.shopping-cart-search { display: flex; align-items: center; gap: 8px; width: min(100%, 330px); padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--muted-foreground); box-shadow: 0 1px 3px var(--border); }
+.shopping-cart-search { display: flex; align-items: center; gap: 8px; width: min(100%, 330px); padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--muted-foreground); }
 .shopping-cart-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 .shopping-cart-search input { min-width: 0; width: 100%; font: inherit; font-size: 14px; outline: none; color: var(--foreground); }
 .shopping-cart-nav-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }

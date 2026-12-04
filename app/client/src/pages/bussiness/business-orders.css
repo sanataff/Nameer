@@ -1,7 +1,7 @@
 ﻿.business-orders-page { min-height: 100dvh; background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
 .business-orders-header { border-bottom: 2px solid var(--primary); }
 .business-orders-nav { min-height: 60px; padding: 10px clamp(16px, 3.3vw, 48px); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.business-orders-search { display: flex; align-items: center; gap: 8px; width: min(100%, 308px); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 7px 12px; color: var(--muted-foreground); box-shadow: 0 1px 3px var(--border); }
+.business-orders-search { display: flex; align-items: center; gap: 8px; width: min(100%, 308px); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 7px 12px; color: var(--muted-foreground); }
 .business-orders-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 .business-orders-search input { width: 100%; min-width: 0; outline: none; color: var(--foreground); font: inherit; font-size: 14px; }
 .business-orders-nav-actions { display: flex; align-items: center; gap: 24px; }
@@ -15,8 +15,7 @@
 .business-orders-section { min-width: 0; }
 .business-orders-section h2 { margin: 0 0 28px; font-size: clamp(23px, 2.25vw, 30px); font-weight: 500; line-height: 1.5; }
 .business-orders-list { display: flex; flex-direction: column; gap: 16px; }
-.business-order-card {  border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); padding: 20px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); transition: box-shadow 0.2s ease, transform 0.2s ease;}
-.business-order-card:hover {box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); transform: translateY(-2px);}
+.business-order-card {  border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); padding: 20px; }
 .business-order-card time { display: block; font-size: 11px; color: var(--muted-foreground); margin-bottom: 12px; }
 .business-order-body { display: grid; grid-template-columns: 98px minmax(0, 1fr) auto; align-items: center; gap: 16px; }
 .business-order-logo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 98px; height: 98px; border-radius: var(--radius-md); background: var(--nameer-brand-800); color: var(--nameer-brand-50); }

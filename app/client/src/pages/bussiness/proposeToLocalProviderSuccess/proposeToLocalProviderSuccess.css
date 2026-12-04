@@ -6,9 +6,7 @@
   display: flex;
   min-height: 100vh;
   flex-direction: column;
-  background:
-    radial-gradient(ellipse at 50% 46%, rgb(183 122 64 / 5%), transparent 24rem),
-    #fff;
+  background: #fff;
   color: var(--success-ink);
   font-family: "Noto Sans Arabic Variable", Tahoma, sans-serif;
 }
@@ -84,13 +82,14 @@
   border-radius: 0.8rem;
   background: #faf9f7;
   padding-inline: 1rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color 160ms ease, background 160ms ease;
 }
 
 .proposal-success-search:focus-within {
   border-color: #c99a6e;
   background: #fff;
-  box-shadow: 0 0 0 3px rgb(183 122 64 / 11%);
+  outline: 2px solid rgb(183 122 64 / 11%);
+  outline-offset: 2px;
 }
 
 .proposal-success-search > svg {
@@ -135,7 +134,7 @@
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
-  transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: background 180ms ease, transform 180ms ease;
 }
 
 .proposal-success-orders-button {
@@ -148,7 +147,6 @@
 .proposal-success-home-button:hover {
   border-color: #704224;
   background: #704224;
-  box-shadow: 0 7px 18px rgb(103 66 36 / 16%);
   transform: translateY(-1px);
 }
 
@@ -176,7 +174,6 @@
   border: 1px solid #ecdcc9;
   border-radius: 50%;
   background: #fbf7f2;
-  box-shadow: 0 0 0 0.75rem rgb(183 122 64 / 4%);
   margin-block-end: 1.6rem;
 }
 

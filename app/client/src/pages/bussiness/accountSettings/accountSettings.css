@@ -71,13 +71,14 @@
   border-radius: 0.85rem;
   background: #faf9f7;
   padding-inline: 0.9rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color 160ms ease, background 160ms ease;
 }
 
 .account-settings-search:focus-within {
   border-color: #c99a6e;
   background: #fff;
-  box-shadow: 0 0 0 3px rgb(183 122 64 / 11%);
+  outline: 2px solid rgb(183 122 64 / 11%);
+  outline-offset: 2px;
 }
 
 .account-settings-search > svg {
@@ -228,15 +229,12 @@
   border: 1px solid #eeece9;
   border-radius: 1rem;
   background: #faf9f7;
-  box-shadow: 0 8px 24px rgb(44 34 25 / 4%);
   padding-block: 0;
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: border-color 180ms ease;
 }
 
 .account-settings-card[data-slot="card"]:hover {
   border-color: #e4d7c9;
-  box-shadow: 0 12px 28px rgb(44 34 25 / 7%);
-  transform: translateY(-1px);
 }
 
 .account-settings-card-header[data-slot="card-header"] {
