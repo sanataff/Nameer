@@ -4,7 +4,7 @@
 .shopping-cart-search { display: flex; align-items: center; gap: 8px; width: min(100%, 330px); padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--muted-foreground); box-shadow: 0 1px 3px var(--border); }
 .shopping-cart-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 .shopping-cart-search input { min-width: 0; width: 100%; font: inherit; font-size: 14px; outline: none; color: var(--foreground); }
-.shopping-cart-nav-actions { display: flex; align-items: center; gap: 24px; }
+.shopping-cart-nav-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .shopping-cart-main { max-width: 1200px; margin: 0 auto; padding: 48px 24px 64px; }
 .shopping-cart-main h1 { margin: 0 0 32px; font-size: clamp(26px, 2.4vw, 34px); font-weight: 500; }
 .shopping-cart-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 32px; align-items: start; }
