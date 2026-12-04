@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Bell, MessageCircle, Search, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react'
+import { Bell, ClipboardList, MessageCircle, Search, ShoppingBag, ShoppingCart, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { useCart } from './cart-context'
@@ -21,6 +22,7 @@ export function Navbar({
   onNotification,
 }: Props) {
   const location = useLocation()
+  const { t } = useTranslation()
   const { items } = useCart()
   const [localQuery, setLocalQuery] = useState('')
   const cartCount = items.reduce((total, item) => total + item.quantity, 0)
@@ -47,6 +49,19 @@ export function Navbar({
             onChange={(event) => updateQuery(event.target.value)} />
         </form>
         <div className="shopping-cart-nav-actions">
+          <Button
+            nativeButton={false}
+            variant="ghost"
+            size="icon-lg"
+            render={<Link
+              to="/business/requests"
+              aria-current={location.pathname === '/business/requests' ? 'page' : undefined}
+              aria-label={t('businessRequests.myRequests')}
+              title={t('businessRequests.myRequests')}
+            />}
+          >
+            <ClipboardList />
+          </Button>
           <Button nativeButton={false} variant="ghost" size="icon-lg" render={<Link to="/business/cart" aria-current={location.pathname === '/business/cart' ? 'page' : undefined} aria-label={`سلة التسوق، ${cartCount} قطعة`} />}><ShoppingCart /></Button>
           <Button nativeButton={false} variant="ghost" size="icon-lg" aria-label="الرسائل"
             render={<Link to="/business/chat" aria-current={location.pathname === '/business/chat' ? 'page' : undefined} />}><MessageCircle /></Button>
