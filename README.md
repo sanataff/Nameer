@@ -27,6 +27,33 @@ npm run dev
 
 Vite prints the local URL in the terminal (usually `http://localhost:5173`).
 
+## Business requests
+
+Cafés can publish supplier requests and review the offers they receive at
+`/business/requests`. Open **Supplier requests** from the café navbar, or use the
+custom order link on the product browse page. Supplier accounts can open the
+**Business requests** cards on `/supplier/dashboard` and submit an offer. The
+dashboard reads the submitted status from MongoDB after a refresh.
+
+To try the complete flow locally:
+
+1. Start MongoDB. Install the backend dependencies with `npm --prefix app/server ci`.
+2. Set `MONGODB_URI`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY` in
+   `app/server/.env`. Set `VITE_CLERK_PUBLISHABLE_KEY` in the project root
+   `.env` for the same Clerk instance. The Vite proxy expects port 4000.
+3. Run `npm --prefix app/server run dev` and `npm run dev` in separate terminals.
+4. Sign in as a café and publish a request. In a separate session, sign in as a
+   supplier, open the request, and submit an offer. Reload the supplier dashboard
+   to see **Offer sent**, then return to the café's request and open **View offers**.
+
+A new database starts with an empty board. To insert the three sample cards
+for development, run `npm --prefix app/server run seed:business-requests`
+against your local development database. The sample cafés are fictional. To
+test receiving offers in the café UI, publish a request using your own café account.
+
+See the [backend API reference](app/server/README.md#business-requests-and-offers)
+for request bodies, role permissions, and the MongoDB integration test.
+
 ## Available commands
 
 | Command | Description |

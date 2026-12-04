@@ -42,6 +42,90 @@ curl 'http://localhost:4000/api/v1/products?q=sourdough&category=bakery&city=Riy
 curl 'http://localhost:4000/api/v1/producers?page=1&limit=12'
 ```
 
+## Business requests and offers
+
+The `BusinessRequest` model stores each request with the posting café's User
+ObjectId and its display name at publication time. The `BusinessOffer` model
+stores the request reference, the supplier's User ObjectId and display name,
+and the proposed terms. A unique `(requestId, producerId)` index is installed
+at server startup to enforce one saved offer per supplier per request.
+
+All routes require an active account and send `Cache-Control: no-store`.
+The API uses `producer` for the supplier role and `cafe` for the business role.
+
+| Method and path | Caller | Behavior |
+| --- | --- | --- |
+| `POST /api/v1/business-requests` | Café | Publishes a request and returns `201` with `{ data }` |
+| `GET /api/v1/business-requests` | Café or supplier | Lists the café's own requests or all published requests for a supplier |
+| `GET /api/v1/business-requests/:requestId` | Owner café or supplier | Returns the request as `{ data }`. For suppliers, `hasSubmittedOffer` describes only the caller's offer |
+| `POST /api/v1/business-requests/:requestId/offers` | Supplier | Returns `201` for the first saved offer. A repeat submission returns `200` with the original offer |
+| `GET /api/v1/business-requests/:requestId/offers` | Owner café | Lists the offers received for the request |
+
+Both list routes accept `page` (default 1) and `limit` (default 12, maximum 50).
+They return `{ data, meta: { page, limit, total, totalPages } }`, newest first.
+The supplier's list also includes `hasSubmittedOffer` per request. Request
+and offer responses include the display fields, `id`, and `createdAt`.
+The API derives owner IDs and business names from the authenticated user and
+keeps account IDs and contact details out of responses. Café access to a
+different café's request or offers returns `404`.
+
+Example café request body:
+
+```json
+{
+  "title": "Croissants for the breakfast menu",
+  "description": "Fresh butter croissants for our weekly breakfast service.",
+  "product": "Butter croissants",
+  "quantity": 50,
+  "delivery": "Every Monday before 08:00",
+  "location": "Riyadh, Al Olaya",
+  "unitPrice": 12.5
+}
+```
+
+`title`, `description`, `product`, `delivery`, and `location` accept a
+string or an `{ en, ar }` object with both translations. A string is used
+as entered in both locales. Quantity is a positive whole number of pieces.
+`unitPrice` is a positive SAR amount with up to two decimal places. Delivery
+is a text description so a café can specify recurring supply or a one-off date.
+Use a delivery area that you can share with suppliers.
+
+Example supplier offer body:
+
+```json
+{
+  "details": "We can bake and pack 50 croissants each week.",
+  "unitPrice": 11.75,
+  "deliveryDays": 3,
+  "deliveryTime": "07:30",
+  "providesDelivery": true
+}
+```
+
+`deliveryDays` is a whole number from 1 to 365. `deliveryTime` is a local
+24-hour time in `HH:mm` format. The API rejects invalid fields and extra keys.
+This flow ends with a saved offer that the café can review. Orders continue
+through the separate checkout flow.
+
+### Development fixtures and integration test
+
+From the repository root, use `npm --prefix app/server run seed:business-requests`
+with the backend configured for a **local development** database. The script
+inserts the original three fictional dashboard examples and keeps existing
+fixtures stable on reruns.
+
+The HTTP integration test uses the existing development/test authentication
+headers with valid User ObjectIds. It exercises validation, account visibility,
+concurrent submissions, and offer retrieval using a disposable database on
+`127.0.0.1:27017`. With local MongoDB running, you can enable it from the
+repository root in PowerShell:
+
+```powershell
+$env:NAMEER_BUSINESS_REQUEST_INTEGRATION_TESTS = '1'
+npm --prefix app/server test
+Remove-Item Env:NAMEER_BUSINESS_REQUEST_INTEGRATION_TESTS
+```
+
 ## Producer verification storage
 
 A producer can store one current `verificationApplication` with its own

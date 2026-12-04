@@ -11,7 +11,7 @@ export default function CustomOrderCTA() {
         <h2 id="custom-order-title">تحتاج كميات أكبر أو طلب مخصص؟</h2>
         <p>نجهز لك عرضاً يناسب مناسبتك واحتياجك بكل عناية.</p>
       </div>
-      <Link className="custom-order-button" to="/business/propose-to-local-provider">
+      <Link className="custom-order-button" to="/business/requests">
         أطلب طلب مخصص
         <ArrowLeft aria-hidden="true" />
       </Link>

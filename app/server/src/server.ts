@@ -2,6 +2,7 @@ import { app } from './app.js'
 import { connectDB, disconnectDB } from './config/db.js'
 import { env } from './config/env.js'
 import { Review } from './models/Review.js'
+import { BusinessOffer } from './models/BusinessOffer.js'
 
 /**
  * Process entry point. Connects to MongoDB, starts the HTTP server, and shuts
@@ -9,7 +10,7 @@ import { Review } from './models/Review.js'
  */
 try {
   await connectDB(env.MONGODB_URI)
-  await Review.createIndexes()
+  await Promise.all([Review.createIndexes(), BusinessOffer.createIndexes()])
 } catch (error) {
   console.error('[server] failed to initialize MongoDB', error)
   process.exit(1)

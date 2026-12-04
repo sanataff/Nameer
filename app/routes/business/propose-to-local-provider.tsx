@@ -1,5 +1,5 @@
-import ProposeToLocalProviderPage from '../../client/src/pages/bussiness/proposeToLocalProvider'
+import { Navigate } from 'react-router'
 
 export default function ProposeToLocalProviderRoute() {
-  return <ProposeToLocalProviderPage />
+  return <Navigate to="/business/requests" replace />
 }
