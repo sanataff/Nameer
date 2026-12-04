@@ -1,17 +1,5 @@
 export const catalogProducerFixtures = [
-  {
-    _id: '66a000000000000000000001',
-    name: { en: 'Gulf Bakery', ar: 'مخبز الخليج' },
-    description: { en: 'Fresh bread and pastries.', ar: 'مخبوزات طازجة يومياً.' },
-    city: 'Riyadh',
-    logoUrl: 'https://example.test/gulf-bakery.png',
-    rating: 4.7,
-    status: 'approved',
-    email: 'gulf-bakery@example.test',
-    verificationDocuments: ['fixture-business-license.pdf'],
-    createdAt: new Date('2026-10-12T08:00:00.000Z'),
-    updatedAt: new Date('2026-10-12T08:00:00.000Z'),
-  },
+
   {
     _id: '66a000000000000000000002',
     name: { en: 'Layla Sweets', ar: 'حلويات ليلى' },
