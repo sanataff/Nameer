@@ -10,6 +10,7 @@ import { ordersRouter } from './modules/orders/orders.routes.js'
 import { notificationsRouter } from './modules/notifications/notifications.routes.js'
 import { adminVerificationsRouter } from './modules/verifications/verifications.routes.js'
 import { dashboardsRouter } from './modules/dashboards/dashboards.routes.js'
+import { businessRequestsRouter } from './modules/business-requests/business-requests.routes.js'
 
 /**
  * The single place where feature routers are mounted.
@@ -38,4 +39,5 @@ v1.use('/orders', ordersRouter)
 v1.use('/notifications', notificationsRouter)
 v1.use('/admin/verifications', adminVerificationsRouter)
 v1.use('/dashboards', dashboardsRouter)
+v1.use('/business-requests', businessRequestsRouter)
 apiRouter.use('/v1', v1)

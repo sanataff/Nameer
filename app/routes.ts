@@ -10,6 +10,7 @@ export default [
     route('chat', './routes/business/chat.tsx'),
     route('order-confirmation', './routes/business/order-confirmation.tsx'),
     route('orders', './routes/business/orders.tsx'),
+    route('requests', './routes/business/requests.tsx'),
     route('account-settings', './routes/business/account-settings.tsx'),
     route('browse-products', './routes/business/browse-products.tsx', {
     }),

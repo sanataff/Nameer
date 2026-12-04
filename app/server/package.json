@@ -14,6 +14,7 @@
     "test": "tsx --test src/middleware/*.test.ts src/modules/**/*.test.ts",
     "seed:admin": "tsx src/scripts/seed-admin.ts",
     "seed:catalog": "tsx src/scripts/seed-catalog.ts",
+    "seed:business-requests": "tsx src/scripts/seed-business-requests.ts",
     "test:orders": "tsx --test src/modules/orders/*.test.ts"
   },
   "dependencies": {
