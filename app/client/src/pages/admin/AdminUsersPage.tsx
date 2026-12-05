@@ -229,9 +229,6 @@ export function AdminUsersPage() {
 
     try {
       const updated = await updateUser(editingUser.id, {
-        name: editingUser.name,
-        email: editingUser.email,
-        phone,
         role: roleValue,
         profile: { phone },
       })
@@ -240,13 +237,8 @@ export function AdminUsersPage() {
       )
       setEditingUser(null)
       showToast(t('adminUsers.updateSuccess'))
-    } catch (error) {
-      setSaveError(
-        error instanceof Error &&
-          error.message === 'A user with this email address already exists.'
-          ? t('adminUsers.emailExists')
-          : t('adminUsers.saveError'),
-      )
+    } catch {
+      setSaveError(t('adminUsers.saveError'))
     } finally {
       setSaving(false)
     }
