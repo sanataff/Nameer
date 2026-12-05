@@ -22,7 +22,7 @@ import {
   type CustomerRequestStatus,
   type CustomerServiceRequest,
 } from '@/api/customer-service'
-import { listUsers, type ManagedUser } from '@/api/users'
+import { useUsersApi, type ManagedUser } from '@/api/users'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -62,6 +62,7 @@ function isRequestStatus(value: unknown): value is CustomerRequestStatus {
 
 export function CustomerServicePage() {
   const { t, i18n } = useTranslation()
+  const { listAllUsers } = useUsersApi()
   const { requestId } = useParams()
   const language: 'ar' | 'en' =
     i18n.resolvedLanguage?.split('-')[0] === 'en' ? 'en' : 'ar'
@@ -97,7 +98,7 @@ export function CustomerServicePage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([listCustomerServiceRequests(), listUsers()])
+    Promise.all([listCustomerServiceRequests(), listAllUsers()])
       .then(([requestData, userData]) => {
         if (!active) return
         setRequests(requestData)
@@ -113,7 +114,7 @@ export function CustomerServicePage() {
     return () => {
       active = false
     }
-  }, [reloadKey])
+  }, [reloadKey, listAllUsers])
 
   useEffect(() => {
     function handleStorage(event: StorageEvent) {
