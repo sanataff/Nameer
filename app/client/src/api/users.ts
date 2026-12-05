@@ -46,11 +46,8 @@ export interface ManagedUser {
 }
 
 export interface UserUpdate {
-  name: LocalizedName
-  email: string
-  phone: string
   role: UserRole
-  profile?: { phone: string }
+  profile: { phone: string }
 }
 
 export interface UserRegistration {
@@ -309,28 +306,6 @@ export async function createRegisteredUser(
   return cloneUser(user)
 }
 
-export async function updateUser(
-  id: string,
-  update: UserUpdate,
-): Promise<ManagedUser> {
-  await delay(200)
-  assertUniqueEmail(update.email, id)
-
-  const users = readStoredUsers()
-  const index = users.findIndex((user) => user.id === id)
-  if (index === -1) throw new Error(`Unknown user: ${id}`)
-
-  const updated: ManagedUser = {
-    ...users[index],
-    ...update,
-    email: update.email.trim(),
-    phone: update.phone.trim(),
-  }
-  users[index] = updated
-  writeStoredUsers(users)
-  return cloneUser(updated)
-}
-
 export async function setUserStatus(
   id: string,
   status: UserStatus,
@@ -398,15 +373,10 @@ export function useUsersApi() {
       {
         method: 'PATCH',
         body: {
-          ...(input.role
-            ? { role: input.role === 'supplier' ? 'producer' : 'cafe' }
-            : {}),
-          profile: {
-            ...(input.name
-              ? { businessName: input.name.ar || input.name.en }
-              : {}),
-            phone: input.profile?.phone ?? input.phone,
-          },
+          role: input.role === 'supplier' ? 'producer' : 'cafe',
+          // Only the phone is editable in the admin dialog; the backend keeps
+          // the other profile fields because the update is merged server-side.
+          profile: { phone: input.profile.phone },
         },
       },
     )
