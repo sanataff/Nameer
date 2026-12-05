@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { after, before } from 'node:test'
 import { Types } from 'mongoose'
 import { ApiError } from '../../lib/ApiError.js'
+import { Producer } from '../../models/Producer.js'
 import { Product } from '../../models/Product.js'
 import { Review, type ReviewDocument } from '../../models/Review.js'
 import {
@@ -60,6 +61,22 @@ type ReviewModelStub = {
 type ProductModelStub = {
   findById: (id: unknown) => Promise<ReturnType<typeof fakeProduct> | null>
 }
+
+type ProducerModelStub = {
+  exists: (filter: unknown) => Promise<{ _id: Types.ObjectId } | null>
+}
+
+const originalProducerExists = Producer.exists
+
+// `getVisibleProduct` checks that the product's producer is approved. Stub that
+// lookup so these tests stay hermetic instead of needing a MongoDB connection.
+before(() => {
+  ;(Producer as unknown as ProducerModelStub).exists = async () => ({ _id: productId })
+})
+
+after(() => {
+  Producer.exists = originalProducerExists
+})
 
 const anonymousQuery: ListProductReviewsQuery = { page: 1, limit: 12 }
 
