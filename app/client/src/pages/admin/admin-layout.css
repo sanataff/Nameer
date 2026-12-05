@@ -48,6 +48,20 @@ html[lang="en"] .admin-dashboard-page {
   flex-shrink: 0;
 }
 
+.admin-workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.admin-workspace-signout-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 0.75rem;
+}
+
 .admin-workspace-route {
   min-width: 0;
 }
