@@ -169,6 +169,9 @@ export async function loadAdminDashboard() {
   const [accountGroups, orderGroups, approvedProducers, pendingVerificationApplications, stores, orders] =
     await Promise.all([
       User.aggregate<{ _id: AccountStatus; count: number }>([
+        // Admin accounts are platform staff, not marketplace accounts, so the
+        // dashboard totals match the business-only admin user list.
+        { $match: { role: { $in: ['producer', 'cafe'] } } },
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
       Order.aggregate<{ _id: OrderStatus; count: number; completedValue: number }>([
