@@ -58,7 +58,9 @@ export function RecentProductsSection({ onManageProducts }: RecentProductsSectio
             <CardContent className="product-card-content">
               <div className="product-title-row">
                 <h3>{language === 'ar' ? product.name.ar : product.name.en}</h3>
-                <Badge variant="outline">{product.category}</Badge>
+                <Badge variant="outline">
+                  {t(`supplierProducts.categories.${product.category}`)}
+                </Badge>
               </div>
               <p>
                 {t('supplierDashboard.stockAvailable', {
