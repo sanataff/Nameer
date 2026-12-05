@@ -16,7 +16,10 @@ test('summarizes platform records and exposes only the fields needed for recent 
   const createdAt = new Date('2026-12-02T10:00:00Z')
   const olderDate = new Date('2026-12-01T10:00:00Z')
   t.mock.method(User, 'aggregate', async (pipeline: unknown) => {
-    assert.deepEqual(pipeline, [{ $group: { _id: '$status', count: { $sum: 1 } } }])
+    assert.deepEqual(pipeline, [
+      { $match: { role: { $in: ['producer', 'cafe'] } } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ])
     return [{ _id: 'active', count: 8 }, { _id: 'suspended', count: 2 }]
   })
   t.mock.method(Order, 'aggregate', async (pipeline: unknown) => {
