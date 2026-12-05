@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next'
+
 type CategoryTabsProps = {
-  categories: string[]
+  categories: readonly string[]
   selectedCategory: string
   onSelect: (category: string) => void
 }
@@ -9,11 +11,12 @@ export default function CategoryTabs({
   selectedCategory,
   onSelect,
 }: CategoryTabsProps) {
+  const { t } = useTranslation()
   return (
     <div
       className="marketplace-categories"
       role="group"
-      aria-label="تصنيفات المتاجر"
+      aria-label={t('business.marketplace.categoriesLabel')}
     >
       {categories.map((category) => (
         <button
@@ -23,7 +26,7 @@ export default function CategoryTabs({
           aria-pressed={selectedCategory === category}
           onClick={() => onSelect(category)}
         >
-          {category}
+          {t(`business.marketplace.categories.${category}`)}
         </button>
       ))}
     </div>

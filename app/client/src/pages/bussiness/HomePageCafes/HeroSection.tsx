@@ -1,13 +1,15 @@
+import { useTranslation } from 'react-i18next'
 import { ArrowDown } from 'lucide-react'
 
 export default function HeroSection() {
+  const { t } = useTranslation()
   return (
     <section className="marketplace-hero" aria-labelledby="marketplace-title">
       <div className="marketplace-hero-copy">
-        <h1 id="marketplace-title">اكتشف متاجر التوريد</h1>
-        <p>تعرّف على المخابز ومحلات الحلويات للاسر المنتجة واستكشف تشكيلاتها في مكان واحد.</p>
+        <h1 id="marketplace-title">{t('business.marketplace.heroTitle')}</h1>
+        <p>{t('business.marketplace.heroDescription')}</p>
         <a className="marketplace-hero-cta" href="#vendors-title">
-          تصفح المتاجر
+          {t('business.marketplace.heroCta')}
           <ArrowDown aria-hidden="true" />
         </a>
       </div>

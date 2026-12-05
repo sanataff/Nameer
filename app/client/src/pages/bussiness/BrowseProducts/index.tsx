@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import CustomOrderCTA from './CustomOrderCTA'
 import ProductCard, { type DessertProduct } from './ProductCard'
 import ReviewsSection from './ReviewsSection'
@@ -9,6 +10,9 @@ import { listCatalogProducts, type CatalogProduct } from '@/api/catalog'
 import './browseProducts.css'
 
 export default function BrowseProductsPage() {
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? 'ar'
+  const direction = i18n.dir(language)
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const [products, setProducts] = useState<CatalogProduct[]>([])
@@ -32,7 +36,7 @@ export default function BrowseProductsPage() {
         })
         if (active) setProducts(response.data)
       } catch {
-        if (active) setError('تعذر تحميل المنتجات. تحقق من الاتصال وحاول مرة أخرى.')
+        if (active) setError(t('business.browseProducts.loadError'))
       } finally {
         if (active) setLoading(false)
       }
@@ -41,31 +45,31 @@ export default function BrowseProductsPage() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [search])
+  }, [search, t])
 
   const visibleProducts = useMemo<DessertProduct[]>(() =>
     products.map((product) => ({
       id: product.id,
-      name: product.name.ar,
-      description: product.description.ar,
+      name: language === 'ar' ? product.name.ar : (product.name.en || product.name.ar),
+      description: language === 'ar' ? product.description.ar : (product.description.en || product.description.ar),
       price: product.price,
       image: '',
       style: product.category,
     })),
-  [products])
+  [products, language])
 
   return (
-    <div className="browse-products-page" dir="rtl" lang="ar">
-      <Navbar query={search} onQueryChange={setSearch} searchLabel="بحث عن منتج" />
+    <div className="browse-products-page" dir={direction} lang={language}>
+      <Navbar query={search} onQueryChange={setSearch} searchLabel={t('business.browseProducts.searchLabel')} />
       <main className="browse-products-main">
         <header className="browse-products-heading">
           <div>
-            <span className="browse-products-eyebrow">صنع بحب، ويُقدّم طازجاً</span>
-            <h1>حلويات ليلى</h1>
-            <p>تصفح المنتجات والأسعار</p>
+            <span className="browse-products-eyebrow">{t('business.browseProducts.eyebrow')}</span>
+            <h1>{t('business.browseProducts.title')}</h1>
+            <p>{t('business.browseProducts.subtitle')}</p>
           </div>
           <span className="browse-products-count">
-            {visibleProducts.length.toLocaleString('ar-SA')} منتجات
+            {t('business.browseProducts.count', { count: visibleProducts.length.toLocaleString(language) })}
           </span>
         </header>
 
@@ -75,7 +79,7 @@ export default function BrowseProductsPage() {
             <span>{notice}</span>
             <button
               type="button"
-              aria-label="إخفاء الإشعار"
+              aria-label={t('business.common.dismissNotice')}
               onClick={() => setNotice('')}
             >
               ×
@@ -84,11 +88,11 @@ export default function BrowseProductsPage() {
         )}
 
         {loading ? (
-          <div className="browse-products-empty" role="status">جارٍ تحميل المنتجات...</div>
+          <div className="browse-products-empty" role="status">{t('business.browseProducts.loading')}</div>
         ) : error ? (
           <div className="browse-products-empty" role="alert">{error}</div>
         ) : visibleProducts.length > 0 ? (
-          <section className="browse-products-grid" aria-label="منتجات حلويات ليلى">
+          <section className="browse-products-grid" aria-label={t('business.browseProducts.gridLabel')}>
             {visibleProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -97,12 +101,12 @@ export default function BrowseProductsPage() {
                   setItems((current) => mergeCartItems(current, [{
                     id: product.id,
                     name: product.name,
-                    business: 'حلويات ليلى',
+                    business: t('business.browseProducts.title'),
                     unitPrice: product.price,
                     quantity: 15,
                     image: product.image,
                   }]))
-                  setNotice(`أضفنا ١٥ قطعة من ${product.name} إلى سلة التسوق`)
+                  setNotice(t('business.browseProducts.addNotice', { name: product.name }))
                 }}
               />
             ))}
@@ -110,10 +114,10 @@ export default function BrowseProductsPage() {
         ) : (
           <div className="browse-products-empty" role="status">
             <span aria-hidden="true">⌕</span>
-            <h2>ما لقينا منتجات بهذا الاسم</h2>
-            <p>جرّب البحث بكلمة ثانية.</p>
+            <h2>{t('business.browseProducts.emptyTitle')}</h2>
+            <p>{t('business.browseProducts.emptyDescription')}</p>
             <button type="button" onClick={() => setSearch('')}>
-              عرض كل المنتجات
+              {t('business.browseProducts.showAll')}
             </button>
           </div>
         )}
@@ -127,9 +131,9 @@ export default function BrowseProductsPage() {
       </main>
       <footer className="browse-products-footer">
         <span className="browse-products-footer-mark" aria-hidden="true">ل</span>
-        <span>حلويات ليلى</span>
+        <span>{t('business.browseProducts.title')}</span>
         <span className="browse-products-footer-divider" aria-hidden="true" />
-        <span>حلاوة كل يوم تبدأ من هنا</span>
+        <span>{t('business.browseProducts.footerTagline')}</span>
       </footer>
     </div>
   )

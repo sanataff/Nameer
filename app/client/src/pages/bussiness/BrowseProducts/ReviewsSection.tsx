@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Star } from 'lucide-react'
 import { listProductReviews, type CatalogReview } from '@/api/catalog'
 
@@ -7,19 +8,19 @@ type ReviewsSectionProps = {
   productName?: string
 }
 
-const dateFormat = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-const ratingFormat = new Intl.NumberFormat('ar-SA-u-nu-latn', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-})
-
 export default function ReviewsSection({ productId, productName }: ReviewsSectionProps) {
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? 'ar'
+  const dateFormat = new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : language, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  const ratingFormat = new Intl.NumberFormat(language === 'ar' ? 'ar-SA-u-nu-latn' : language, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
   const [reviews, setReviews] = useState<CatalogReview[]>([])
   const [loading, setLoading] = useState(Boolean(productId))
   const [error, setError] = useState('')
@@ -37,7 +38,7 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
         }
       })
       .catch(() => {
-        if (active) setError('تعذر تحميل التقييمات. تحقق من الاتصال وحاول مرة أخرى.')
+        if (active) setError(t('business.reviews.loadError'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -46,7 +47,7 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
     return () => {
       active = false
     }
-  }, [productId])
+  }, [productId, t])
 
   const average = reviews.length
     ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length
@@ -56,19 +57,19 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
     <section className="dessert-reviews" aria-labelledby="dessert-reviews-title">
       <div className="dessert-reviews-heading">
         <div>
-          <span className="browse-products-eyebrow">من تجارب عملائنا</span>
+          <span className="browse-products-eyebrow">{t('business.reviews.eyebrow')}</span>
           <h2 id="dessert-reviews-title">
-            {productName ? `تقييمات ${productName}` : 'تقييمات المنتجات'}
+            {productName ? t('business.reviews.titleForProduct', { name: productName }) : t('business.reviews.title')}
           </h2>
         </div>
         <span className="dessert-reviews-summary">
           <Star aria-hidden="true" />
-          {reviews.length ? ratingFormat.format(average) : '—'} <small>من ٥</small>
+          {reviews.length ? ratingFormat.format(average) : '—'} <small>{t('business.reviews.outOfFive')}</small>
         </span>
       </div>
 
       {loading ? (
-        <p className="dessert-reviews-status" role="status">جارٍ تحميل التقييمات...</p>
+        <p className="dessert-reviews-status" role="status">{t('business.reviews.loading')}</p>
       ) : error ? (
         <p className="dessert-reviews-status" role="alert">{error}</p>
       ) : reviews.length ? (
@@ -80,7 +81,7 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
                   <Star />
                 </span>
                 <div className="dessert-review-author">
-                  <h3>عميل موثّق</h3>
+                  <h3>{t('business.reviews.verifiedCustomer')}</h3>
                   <span>{dateFormat.format(new Date(review.createdAt))}</span>
                 </div>
                 <span className="dessert-review-rating">
@@ -94,7 +95,7 @@ export default function ReviewsSection({ productId, productName }: ReviewsSectio
         </div>
       ) : (
         <p className="dessert-reviews-status" role="status">
-          لا توجد تقييمات لهذا المنتج بعد.
+          {t('business.reviews.empty')}
         </p>
       )}
     </section>

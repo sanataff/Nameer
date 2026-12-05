@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { DirectionProvider } from '@/components/ui/direction'
 import { usePageTitle } from '@/hooks/use-page-title'
@@ -10,7 +11,10 @@ import '@fontsource-variable/noto-sans-arabic'
 import './shopping-cart.css'
 
 export default function ShoppingCartPage() {
-  usePageTitle('سلة التسوق')
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? 'ar'
+  const direction = i18n.dir(language)
+  usePageTitle(t('business.cart.title'))
   const { items, setItems } = useCart()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -22,15 +26,15 @@ export default function ShoppingCartPage() {
   }
 
   return (
-    <DirectionProvider direction="rtl">
-      <div className="shopping-cart-page" dir="rtl" lang="ar">
+    <DirectionProvider direction={direction}>
+      <div className="shopping-cart-page" dir={direction} lang={language}>
         <Navbar query={query} onQueryChange={setQuery} />
         <main className="shopping-cart-main">
-          <h1>سلة التسوق</h1>
+          <h1>{t('business.cart.title')}</h1>
           <div className="shopping-cart-layout">
             <div>
               {items.length > 0 && visibleItems.length === 0
-                ? <p className="shopping-cart-empty" role="status">لا توجد منتجات مطابقة لبحثك.</p>
+                ? <p className="shopping-cart-empty" role="status">{t('business.cart.emptySearch')}</p>
                 : <CartItemList items={visibleItems} onQuantityChange={updateQuantity}
                     onRemove={(id) => setItems((current) => current.filter((item) => item.id !== id))} />}
             </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   MessageCircle,
   Search,
@@ -8,13 +9,14 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 
 export default function SettingsNavbar() {
+  const { t } = useTranslation()
   return (
     <header className="account-settings-navbar">
       <div className="account-settings-navbar-inner">
         <Link
           className="account-settings-avatar"
           to="/business/account-settings"
-          aria-label="الملف الشخصي"
+          aria-label={t('business.common.profile')}
         >
           <UserRound aria-hidden="true" />
         </Link>
@@ -25,19 +27,19 @@ export default function SettingsNavbar() {
           onSubmit={(event) => event.preventDefault()}
         >
           <label className="sr-only" htmlFor="account-settings-search">
-            بحث
+            {t('business.common.search')}
           </label>
           <Search aria-hidden="true" />
-          <input id="account-settings-search" type="search" placeholder="بحث" />
+          <input id="account-settings-search" type="search" placeholder={t('business.common.searchPlaceholder')} />
         </form>
 
-        <nav className="account-settings-nav-actions" aria-label="التنقل السريع">
+        <nav className="account-settings-nav-actions" aria-label={t('business.common.quickNav')}>
           <Button
             nativeButton={false}
             className="account-settings-nav-icon"
             variant="ghost"
             size="icon"
-            aria-label="الرسائل"
+            aria-label={t('business.common.messages')}
             render={<Link to="/business/chat" />}
           >
             <MessageCircle aria-hidden="true" />
@@ -47,7 +49,7 @@ export default function SettingsNavbar() {
             className="account-settings-nav-icon"
             variant="ghost"
             size="icon"
-            aria-label="سلة التسوق"
+            aria-label={t('business.common.cart')}
             render={<Link to="/business/cart" />}
           >
             <ShoppingBag aria-hidden="true" />
@@ -57,7 +59,7 @@ export default function SettingsNavbar() {
             className="account-settings-orders-button"
             render={<Link to="/business/orders" />}
           >
-            طلباتي
+            {t('business.common.myOrders')}
           </Button>
         </nav>
       </div>

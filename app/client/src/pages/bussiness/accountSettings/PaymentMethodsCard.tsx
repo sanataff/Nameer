@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { CreditCard, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,17 +14,18 @@ type PaymentMethodsCardProps = {
 }
 
 export default function PaymentMethodsCard({ onEdit }: PaymentMethodsCardProps) {
+  const { t } = useTranslation()
   return (
     <Card className="account-settings-card">
       <CardHeader className="account-settings-card-header">
-        <CardTitle className="account-settings-card-title">طرق الدفع</CardTitle>
+        <CardTitle className="account-settings-card-title">{t('business.accountSettings.paymentMethods')}</CardTitle>
         <CardAction>
           <Button
             className="account-settings-edit-button"
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="تعديل طرق الدفع"
+            aria-label={t('business.accountSettings.editPaymentMethods')}
             onClick={onEdit}
           >
             <Pencil aria-hidden="true" />

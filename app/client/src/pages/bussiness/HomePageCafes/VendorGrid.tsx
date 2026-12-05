@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { DessertVendor } from './vendors'
 import VendorCard from './VendorCard'
 
@@ -14,14 +15,15 @@ export default function VendorGrid({
   onToggleFavorite,
   onResetFilters,
 }: VendorGridProps) {
+  const { t } = useTranslation()
   if (vendors.length === 0) {
     return (
       <div className="marketplace-empty-state" role="status">
         <span aria-hidden="true">🍪</span>
-        <h3>ما لقينا متجراً بهذا الاسم</h3>
-        <p>جرّب البحث بكلمة ثانية أو اختر تصنيفاً مختلفاً.</p>
+        <h3>{t('business.marketplace.emptyTitle')}</h3>
+        <p>{t('business.marketplace.emptyDescription')}</p>
         <button type="button" onClick={onResetFilters}>
-          عرض كل المتاجر
+          {t('business.marketplace.showAll')}
         </button>
       </div>
     )

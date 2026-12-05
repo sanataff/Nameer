@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DirectionProvider } from '@/components/ui/direction'
@@ -18,12 +19,15 @@ import '../shoppingCart/shopping-cart.css'
 import './checkout.css'
 
 export default function CheckoutPage() {
-  usePageTitle('إتمام الطلب')
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? 'ar'
+  const direction = i18n.dir(language)
+  usePageTitle(t('business.checkout.pageTitle'))
   const { items, setItems, setSubmittedOrder } = useCart()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   // MOCK ADDRESS: new addresses exist only for this checkout session.
-  const [addresses, setAddresses] = useState<Address[]>([{ id: 'demo-address', label: 'السعودية - الظهران - الحزام الأكاديمي - الشباب' }])
+  const [addresses, setAddresses] = useState<Address[]>([{ id: 'demo-address', label: t('business.checkout.mockAddress') }])
   const [address, setAddress] = useState('')
   const [payment, setPayment] = useState<Payment | ''>('')
   const [error, setError] = useState('')
@@ -32,9 +36,9 @@ export default function CheckoutPage() {
 
   async function submit() {
     if (submitted) return
-    if (!items.length) { setError('السلة فارغة. أضف منتجات قبل إتمام الطلب.'); return }
-    if (!addresses.some((saved) => saved.id === address)) { setError('يرجى اختيار عنوان التوصيل.'); return }
-    if (!payment) { setError('يرجى اختيار طريقة الدفع.'); return }
+    if (!items.length) { setError(t('business.checkout.emptyCartError')); return }
+    if (!addresses.some((saved) => saved.id === address)) { setError(t('business.checkout.addressRequired')); return }
+    if (!payment) { setError(t('business.checkout.paymentRequired')); return }
     setError('')
     setSubmitted(true)
     try {
@@ -58,19 +62,19 @@ export default function CheckoutPage() {
       setError(
         submitError instanceof ApiRequestError
           ? submitError.body?.error.message ?? submitError.message
-          : 'تعذر إرسال الطلب. حاول مرة أخرى.',
+          : t('business.checkout.submitError'),
       )
     }
   }
 
   return (
-    <DirectionProvider direction="rtl">
-      <div className="checkout-page shopping-cart-page" dir="rtl" lang="ar">
+    <DirectionProvider direction={direction}>
+      <div className="checkout-page shopping-cart-page" dir={direction} lang={language}>
         <Navbar query={query} onQueryChange={setQuery} />
         <main className="checkout-main">
           <OrderSummary items={items} query={query} />
           {!items.length
-              ? <section className="checkout-panel"><p>سلة التسوق فارغة.</p><Button nativeButton={false} render={<Link to="/business/cart" />}>العودة إلى السلة</Button></section>
+              ? <section className="checkout-panel"><p>{t('business.checkout.emptyCart')}</p><Button nativeButton={false} render={<Link to="/business/cart" />}>{t('business.checkout.backToCart')}</Button></section>
               : <div className="checkout-panel">
                   <CustomerInfo />
                   <DeliveryAddress addresses={addresses} selected={address} onSelect={(value) => { setAddress(value); setError('') }}

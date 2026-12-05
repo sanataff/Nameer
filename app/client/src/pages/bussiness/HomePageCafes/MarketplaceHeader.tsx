@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   MessageCircle,
   Search,
@@ -16,6 +17,7 @@ export default function MarketplaceHeader({
   search,
   onSearchChange,
 }: MarketplaceHeaderProps) {
+  const { t } = useTranslation()
   const { items } = useCart()
   const cartCount = items.reduce((total, item) => total + item.quantity, 0)
 
@@ -25,7 +27,7 @@ export default function MarketplaceHeader({
         <Link
           className="marketplace-profile"
           to="/business/account-settings"
-          aria-label="الملف الشخصي"
+          aria-label={t('business.common.profile')}
         >
           <UserRound aria-hidden="true" />
         </Link>
@@ -35,22 +37,22 @@ export default function MarketplaceHeader({
           onSubmit={(event) => event.preventDefault()}
         >
           <label className="sr-only" htmlFor="marketplace-search">
-            بحث عن متجر أو حلوى
+            {t('business.common.searchStore')}
           </label>
           <Search aria-hidden="true" />
           <input
             id="marketplace-search"
             type="search"
-            placeholder="بحث"
+            placeholder={t('business.common.searchPlaceholder')}
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
           />
         </form>
-        <nav className="marketplace-actions" aria-label="التنقل السريع">
+        <nav className="marketplace-actions" aria-label={t('business.common.quickNav')}>
           <Link
             className="marketplace-icon-button"
             to="/business/cart"
-            aria-label={`سلة التسوق، ${cartCount} قطعة`}
+            aria-label={t('business.common.cartWithCount', { count: cartCount })}
           >
             <ShoppingBag aria-hidden="true" />
             {cartCount > 0 && (
@@ -62,7 +64,7 @@ export default function MarketplaceHeader({
           <Link
             className="marketplace-icon-button"
             to="/business/chat"
-            aria-label="الرسائل"
+            aria-label={t('business.common.messages')}
           >
             <MessageCircle aria-hidden="true" />
           </Link>
@@ -70,7 +72,7 @@ export default function MarketplaceHeader({
             className="marketplace-orders-button"
             to="/business/orders"
           >
-            طلباتك
+            {t('business.common.orders')}
           </Link>
         </nav>
       </div>

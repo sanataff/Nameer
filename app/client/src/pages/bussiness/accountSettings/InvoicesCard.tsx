@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,10 +25,11 @@ const invoices: Invoice[] = [
 ]
 
 export default function InvoicesCard({ onDownload }: InvoicesCardProps) {
+  const { t } = useTranslation()
   return (
     <Card className="account-settings-card">
       <CardHeader className="account-settings-card-header">
-        <CardTitle className="account-settings-card-title">الفواتير</CardTitle>
+        <CardTitle className="account-settings-card-title">{t('business.accountSettings.invoices')}</CardTitle>
       </CardHeader>
       <CardContent className="account-settings-invoices">
         {invoices.map((invoice, index) => (
@@ -45,7 +47,7 @@ export default function InvoicesCard({ onDownload }: InvoicesCardProps) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={`تنزيل فاتورة ${invoice.businessName}`}
+                aria-label={t('business.accountSettings.downloadInvoice', { name: invoice.businessName })}
                 onClick={() => onDownload(invoice.businessName)}
               >
                 <Download aria-hidden="true" />

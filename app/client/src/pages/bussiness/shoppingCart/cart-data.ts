@@ -1,4 +1,6 @@
-﻿export type CartProduct = {
+﻿import i18n from '@/i18n'
+
+export type CartProduct = {
   id: string
   name: string
   business: string
@@ -8,7 +10,7 @@
 }
 
 export function formatSAR(amount: number) {
-  return new Intl.NumberFormat('ar-SA-u-nu-latn', {
+  return new Intl.NumberFormat(i18n.resolvedLanguage ?? 'ar', {
     style: 'currency', currency: 'SAR', maximumFractionDigits: 2,
   }).format(amount)
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Clock3, Heart, ShoppingBag, Star } from 'lucide-react'
 import { Link } from 'react-router'
 import type { DessertVendor } from './vendors'
@@ -13,12 +14,13 @@ export default function VendorCard({
   isFavorite,
   onToggleFavorite,
 }: VendorCardProps) {
+  const { t } = useTranslation()
   return (
     <article className="marketplace-vendor-card">
       <div
         className="marketplace-vendor-artwork"
         role="group"
-        aria-label={`${vendor.name} — ${vendor.specialty}`}
+        aria-label={t('business.marketplace.vendorAria', { name: vendor.name, specialty: vendor.specialty })}
       >
         <img className="marketplace-vendor-image" src={vendor.artwork} alt="" />
         {vendor.tag && <span className="marketplace-artwork-tag">{vendor.tag}</span>}
@@ -27,8 +29,8 @@ export default function VendorCard({
           type="button"
           aria-label={
             isFavorite
-              ? `إزالة ${vendor.name} من المفضلة`
-              : `إضافة ${vendor.name} إلى المفضلة`
+              ? t('business.marketplace.removeFavorite', { name: vendor.name })
+              : t('business.marketplace.addFavorite', { name: vendor.name })
           }
           aria-pressed={isFavorite}
           onClick={() => onToggleFavorite(vendor.name)}
@@ -58,7 +60,7 @@ export default function VendorCard({
           {vendor.minimum && (
             <span>
               <ShoppingBag aria-hidden="true" />
-              حد أدنى {vendor.minimum}
+              {t('business.marketplace.minimum', { amount: vendor.minimum })}
             </span>
           )}
         </div>
@@ -67,13 +69,13 @@ export default function VendorCard({
             className="marketplace-browse-button"
             to="/business/browse-products"
           >
-            تصفح المنتجات
+            {t('business.marketplace.browseProducts')}
           </Link>
           <Link
             className="marketplace-contact-button"
             to={`/business/chat?contact=${encodeURIComponent(vendor.name)}`}
           >
-            تواصل معنا
+            {t('business.marketplace.contact')}
           </Link>
         </div>
       </div>

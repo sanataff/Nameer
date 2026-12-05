@@ -18,14 +18,14 @@ export type DessertVendor = {
   tag: string
 }
 
-export const categories = ['الكل', 'الكعك', 'المعمول', 'المخبوزات', 'التشيزكيك']
+export const categories = ['all', 'cakes', 'maamoul', 'bakery', 'cheesecake'] as const
 
 export const vendors: DessertVendor[] = [
   {
     name: 'حلويات ليلى',
     initials: 'لي',
     specialty: 'كيك المناسبات والحلويات المنزلية',
-    category: 'الكعك',
+    category: 'cakes',
     delivery: '٢٥–٣٥ دقيقة',
     minimum: '٣٥ ر.س',
     rating: '٤.٩',
@@ -36,7 +36,7 @@ export const vendors: DessertVendor[] = [
     name: 'حلويات العيد',
     initials: 'عي',
     specialty: 'معمول طازج بوصفات عائلية',
-    category: 'المعمول',
+    category: 'maamoul',
     delivery: '٢٠–٣٠ دقيقة',
     minimum: '٢٥ ر.س',
     rating: '٤.٨',
@@ -47,7 +47,7 @@ export const vendors: DessertVendor[] = [
     name: 'مخبز الخليج',
     initials: 'خ',
     specialty: 'كرواسون ومخبوزات من الفرن',
-    category: 'المخبوزات',
+    category: 'bakery',
     delivery: '١٥–٢٥ دقيقة',
     minimum: '٢٠ ر.س',
     rating: '٤.٧',
@@ -58,7 +58,7 @@ export const vendors: DessertVendor[] = [
     name: 'سكر وورد',
     initials: 'سو',
     specialty: 'تشيزكيك كريمي بنكهات موسمية',
-    category: 'التشيزكيك',
+    category: 'cheesecake',
     delivery: '٣٠–٤٠ دقيقة',
     minimum: '٤٠ ر.س',
     rating: '٤.٩',
@@ -69,7 +69,7 @@ export const vendors: DessertVendor[] = [
     name: 'ركن الكب كيك',
     initials: 'رك',
     specialty: 'كب كيك مزين بحب لكل مناسبة',
-    category: 'الكعك',
+    category: 'cakes',
     delivery: '٢٥–٣٥ دقيقة',
     minimum: '٣٠ ر.س',
     rating: '٤.٨',
@@ -80,7 +80,7 @@ export const vendors: DessertVendor[] = [
     name: 'لُقمة حلوة',
     initials: 'لح',
     specialty: 'بسكويت ومعمول بلمسة عصرية',
-    category: 'المعمول',
+    category: 'maamoul',
     delivery: '٢٠–٣٠ دقيقة',
     minimum: '٢٥ ر.س',
     rating: '٤.٦',

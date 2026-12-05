@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   MessageCircle,
   Search,
@@ -15,13 +16,14 @@ export default function ProductsNavbar({
   search,
   onSearchChange,
 }: ProductsNavbarProps) {
+  const { t } = useTranslation()
   return (
     <header className="browse-products-navbar">
       <div className="browse-products-navbar-inner">
         <Link
           className="browse-products-avatar"
           to="/business/account-settings"
-          aria-label="الملف الشخصي"
+          aria-label={t('business.common.profile')}
         >
           <UserRound aria-hidden="true" />
         </Link>
@@ -32,30 +34,30 @@ export default function ProductsNavbar({
           onSubmit={(event) => event.preventDefault()}
         >
           <label className="sr-only" htmlFor="browse-products-search">
-            بحث عن منتج
+            {t('business.browseProducts.searchLabel')}
           </label>
           <Search aria-hidden="true" />
           <input
             id="browse-products-search"
             type="search"
-            placeholder="بحث"
+            placeholder={t('business.common.searchPlaceholder')}
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
           />
         </form>
 
-        <nav className="browse-products-nav-actions" aria-label="التنقل السريع">
+        <nav className="browse-products-nav-actions" aria-label={t('business.common.quickNav')}>
           <Link
             className="browse-products-icon-button"
-            to={`/business/chat?contact=${encodeURIComponent('حلويات ليلى')}`}
-            aria-label="الرسائل"
+            to={`/business/chat?contact=${encodeURIComponent(t('business.browseProducts.title'))}`}
+            aria-label={t('business.common.messages')}
           >
             <MessageCircle aria-hidden="true" />
           </Link>
           <Link
             className="browse-products-icon-button"
             to="/business/cart"
-            aria-label="سلة التسوق"
+            aria-label={t('business.common.cart')}
           >
             <ShoppingBag aria-hidden="true" />
           </Link>
@@ -63,7 +65,7 @@ export default function ProductsNavbar({
             className="browse-products-orders-button"
             to="/business/orders"
           >
-            طلباتي
+            {t('business.common.myOrders')}
           </Link>
         </nav>
       </div>

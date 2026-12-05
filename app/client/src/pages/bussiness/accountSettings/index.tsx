@@ -14,7 +14,9 @@ import { useTranslation } from 'react-i18next'
 export default function AccountSettingsPage() {
   const [notice, setNotice] = useState('')
     const { signOut } = useClerk()
-    const {t} = useTranslation()
+    const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? 'ar'
+  const direction = i18n.dir(language)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState(false)
    async function handleSignOut() {
@@ -31,16 +33,16 @@ export default function AccountSettingsPage() {
 
 
   return (
-    <div className="account-settings-page" dir="rtl" lang="ar">
-      <Navbar searchLabel="بحث في إعدادات الحساب" />
+    <div className="account-settings-page" dir={direction} lang={language}>
+      <Navbar searchLabel={t('business.accountSettings.searchLabel')} />
       <main className="account-settings-main">
         <div className="account-settings-column">
           <div className="account-settings-heading">
-            <h1>إعدادات الحساب</h1>
+            <h1>{t('business.accountSettings.title')}</h1>
             <Link
               className="account-settings-back"
               to="/business/home-page-cafes"
-              aria-label="العودة إلى الصفحة الرئيسية"
+              aria-label={t('business.accountSettings.backAria')}
             >
               <ArrowRight aria-hidden="true" />
             </Link>
@@ -51,7 +53,7 @@ export default function AccountSettingsPage() {
               <span>{notice}</span>
               <button
                 type="button"
-                aria-label="إخفاء الرسالة"
+                aria-label={t('business.accountSettings.dismiss')}
                 onClick={() => setNotice('')}
               >
                 ×
@@ -60,11 +62,11 @@ export default function AccountSettingsPage() {
           )}
 
           <div className="account-settings-cards">
-            <BusinessDetailsCard onEdit={() => setNotice('تفاصيل المنشأة للعرض فقط.')} />
-            <PaymentMethodsCard onEdit={() => setNotice('طرق الدفع للعرض فقط.')} />
+            <BusinessDetailsCard onEdit={() => setNotice(t('business.accountSettings.businessDetailsOnly'))} />
+            <PaymentMethodsCard onEdit={() => setNotice(t('business.accountSettings.paymentMethodsOnly'))} />
             <InvoicesCard
               onDownload={(businessName) =>
-                setNotice(`لا يتوفر تنزيل حقيقي لفاتورة ${businessName}.`)
+                setNotice(t('business.accountSettings.invoiceDownloadUnavailable', { name: businessName }))
               }
             />
           </div>

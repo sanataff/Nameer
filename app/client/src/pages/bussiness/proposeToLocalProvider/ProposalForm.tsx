@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Send, Save } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -10,6 +11,7 @@ type ProposalFormProps = {
 }
 
 export default function ProposalForm({ onSubmit }: ProposalFormProps) {
+  const { t } = useTranslation()
   const [deliveryService, setDeliveryService] = useState(true)
   const [customPackaging, setCustomPackaging] = useState(false)
   const [draftSaved, setDraftSaved] = useState(false)
@@ -31,9 +33,9 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
           <Send />
         </span>
         <div>
-          <span className="proposal-section-kicker">عرضك للعميل</span>
-          <h2 className="proposal-card-title" id="proposal-form-title">تفاصيل العرض</h2>
-          <p className="proposal-card-description">أكمل البيانات التالية لإرسال عرضك</p>
+          <span className="proposal-section-kicker">{t('business.proposal.formKicker')}</span>
+          <h2 className="proposal-card-title" id="proposal-form-title">{t('business.proposal.formTitle')}</h2>
+          <p className="proposal-card-description">{t('business.proposal.formDescription')}</p>
         </div>
       </div>
 
@@ -41,24 +43,24 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
         <FieldGroup className="proposal-fields">
           <Field className="proposal-field proposal-field-full">
             <FieldLabel htmlFor="proposal-description">
-              اكتب تفاصيل عرضك <span aria-hidden="true">*</span>
+              {t('business.proposal.descriptionLabel')} <span aria-hidden="true">*</span>
             </FieldLabel>
             <Textarea
               id="proposal-description"
               name="description"
-              placeholder="اشرح تشكيلة الحلويات التي تقترحها، المكونات، وأي تفاصيل تهم العميل..."
+              placeholder={t('business.proposal.descriptionPlaceholder')}
               rows={5}
               minLength={20}
               required
             />
             <span className="proposal-field-hint">
-              وضّح ما يميز عرضك وكيف يلبي احتياج مقهى روما.
+              {t('business.proposal.descriptionHint')}
             </span>
           </Field>
 
           <Field className="proposal-field">
             <FieldLabel htmlFor="proposal-unit-price">
-              السعر للقطعة <span aria-hidden="true">*</span>
+              {t('business.proposal.unitPrice')} <span aria-hidden="true">*</span>
             </FieldLabel>
             <div className="proposal-input-with-unit">
               <Input
@@ -67,16 +69,16 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
                 type="number"
                 min="0.1"
                 step="0.1"
-                placeholder="مثال: ١٢"
+                placeholder={t('business.proposal.unitPricePlaceholder')}
                 required
               />
-              <span>ر.س</span>
+              <span>{t('business.common.currency')}</span>
             </div>
           </Field>
 
           <Field className="proposal-field">
             <FieldLabel htmlFor="proposal-total">
-              التكلفة الإجمالية المتوقعة <span aria-hidden="true">*</span>
+              {t('business.proposal.totalCost')} <span aria-hidden="true">*</span>
             </FieldLabel>
             <div className="proposal-input-with-unit">
               <Input
@@ -85,24 +87,24 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
                 type="number"
                 min="1"
                 step="1"
-                placeholder="مثال: ١٬٨٠٠"
+                placeholder={t('business.proposal.totalCostPlaceholder')}
                 required
               />
-              <span>ر.س</span>
+              <span>{t('business.common.currency')}</span>
             </div>
           </Field>
 
           <Field className="proposal-field">
             <FieldLabel htmlFor="proposal-preparation">
-              مدة التحضير والتجهيز <span aria-hidden="true">*</span>
+              {t('business.proposal.preparationTime')} <span aria-hidden="true">*</span>
             </FieldLabel>
             <div className="proposal-select-wrap">
               <select id="proposal-preparation" name="preparation" required defaultValue="">
-                <option value="" disabled>اختر مدة التجهيز</option>
-                <option value="1">يوم واحد</option>
-                <option value="2">يومان</option>
-                <option value="3-5">من ٣ إلى ٥ أيام</option>
-                <option value="week">أسبوع</option>
+                <option value="" disabled>{t('business.proposal.choosePreparation')}</option>
+                <option value="1">{t('business.proposal.prepOneDay')}</option>
+                <option value="2">{t('business.proposal.prepTwoDays')}</option>
+                <option value="3-5">{t('business.proposal.prepThreeToFive')}</option>
+                <option value="week">{t('business.proposal.prepWeek')}</option>
               </select>
               <ChevronDown aria-hidden="true" />
             </div>
@@ -110,15 +112,15 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
 
           <Field className="proposal-field">
             <FieldLabel htmlFor="proposal-delivery-time">
-              وقت التسليم المفضل <span aria-hidden="true">*</span>
+              {t('business.proposal.deliveryTime')} <span aria-hidden="true">*</span>
             </FieldLabel>
             <div className="proposal-select-wrap">
               <select id="proposal-delivery-time" name="deliveryTime" required defaultValue="">
-                <option value="" disabled>اختر وقت التسليم</option>
-                <option value="morning">صباحاً · ٧:٠٠ – ١١:٠٠</option>
-                <option value="noon">ظهراً · ١١:٠٠ – ٣:٠٠</option>
-                <option value="evening">مساءً · ٣:٠٠ – ٧:٠٠</option>
-                <option value="flexible">مرن حسب الاتفاق</option>
+                <option value="" disabled>{t('business.proposal.chooseDelivery')}</option>
+                <option value="morning">{t('business.proposal.morning')}</option>
+                <option value="noon">{t('business.proposal.noon')}</option>
+                <option value="evening">{t('business.proposal.evening')}</option>
+                <option value="flexible">{t('business.proposal.flexible')}</option>
               </select>
               <ChevronDown aria-hidden="true" />
             </div>
@@ -126,7 +128,7 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
         </FieldGroup>
 
         <fieldset className="proposal-extras">
-          <legend>خيارات إضافية <span>اختياري</span></legend>
+          <legend>{t('business.proposal.extras')} <span>{t('business.proposal.optional')}</span></legend>
           <label className="proposal-check-option">
             <input
               type="checkbox"
@@ -138,8 +140,8 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
               <Check />
             </span>
             <span className="proposal-check-copy">
-              <strong>توفير خدمة التوصيل</strong>
-              <small>أوصل الطلب إلى موقع العميل</small>
+              <strong>{t('business.proposal.deliveryService')}</strong>
+              <small>{t('business.proposal.deliveryServiceHelp')}</small>
             </span>
           </label>
           <label className="proposal-check-option">
@@ -153,8 +155,8 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
               <Check />
             </span>
             <span className="proposal-check-copy">
-              <strong>تغليف مخصص</strong>
-              <small>تغليف أنيق يناسب هوية المقهى</small>
+              <strong>{t('business.proposal.customPackaging')}</strong>
+              <small>{t('business.proposal.customPackagingHelp')}</small>
             </span>
           </label>
         </fieldset>
@@ -162,7 +164,7 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
         <div className="proposal-form-actions">
           <Button className="proposal-submit-button" type="submit" size="lg">
             <Send data-icon="inline-end" />
-            إرسال العرض
+            {t('business.proposal.submit')}
           </Button>
           <Button
             className="proposal-draft-button"
@@ -172,13 +174,13 @@ export default function ProposalForm({ onSubmit }: ProposalFormProps) {
             onClick={handleSaveDraft}
           >
             <Save data-icon="inline-end" />
-            حفظ كمسودة
+            {t('business.proposal.saveDraft')}
           </Button>
         </div>
         <p className="proposal-form-footnote" role="status" aria-live="polite">
           {draftSaved
-            ? 'تم حفظ المسودة على هذه الصفحة مؤقتاً.'
-            : 'بإرسال العرض، سيصل إشعار إلى مقهى روما لمراجعته.'}
+            ? t('business.proposal.draftSaved')
+            : t('business.proposal.sendNote')}
         </p>
       </form>
     </section>
